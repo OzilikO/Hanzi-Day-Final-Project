@@ -86,6 +86,9 @@ If `download_models.py` fails on Windows with an SSL error, download the file
 with `curl.exe --ssl-no-revoke -L -o models\<name>.tflite <url>` (the link is in
 `recognition/models.py`).
 
+On Linux (CI, Docker), MediaPipe also needs the OpenGL ES library:
+`sudo apt-get install libgles2 libegl1`.
+
 `run.ps1` prints the address for the phone. Windows Firewall must allow port
 5000 on the private network.
 
