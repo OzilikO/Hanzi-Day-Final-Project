@@ -1,0 +1,6 @@
+# Each part has its own .gitignore; these apply everywhere.
+.venv/
+__pycache__/
+.env
+*.env
+.DS_Store

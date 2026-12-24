@@ -1,0 +1,14 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Model files are downloaded with download_models.py, never committed
+models/
+*.tflite
+*.part
+
+# Secrets (API keys, tokens) - never commit
+.env
+*.env

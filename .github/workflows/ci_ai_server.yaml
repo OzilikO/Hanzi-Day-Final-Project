@@ -1,0 +1,68 @@
+# Lint-testing pipeline for the AI server (same as In-class exercise Week 11,
+# Task 2), plus the API and model tests. It runs only when ai-server/ changes;
+# the app and the cloud server get their own workflows.
+name: CI AI Server
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths: ["ai-server/**", ".github/workflows/ci_ai_server.yaml"]
+  push:
+    branches: [main]
+    paths: ["ai-server/**", ".github/workflows/ci_ai_server.yaml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: ai-server
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Same ruff version as in .pre-commit-config.yaml.
+      - name: Install ruff and pre-commit
+        run: pip install ruff==0.17.6 pre-commit
+
+      - name: Ruff lint check
+        run: ruff check .
+
+      - name: Ruff format check
+        run: ruff format --check .
+
+      # pre-commit reads its config from the repository root.
+      - name: Run pre-commit on all files
+        working-directory: .
+        run: pre-commit run --all-files --show-diff-on-failure
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # The real models are small (14-23 MB), so the model tests run in CI too.
+      - name: Download the MediaPipe models
+        run: python download_models.py
+
+      - name: Run tests
+        run: pytest -v
