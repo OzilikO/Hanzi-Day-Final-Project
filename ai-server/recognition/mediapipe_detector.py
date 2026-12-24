@@ -18,6 +18,8 @@ from PIL import Image
 
 from recognition.base import Box, Detection, Recognizer
 
+NOT_OBJECTS = {"???", "background"}
+
 
 class MediaPipeDetector(Recognizer):
     """A MediaPipe object detector (.tflite model file)."""
@@ -69,9 +71,11 @@ def model_labels(model_path: Path) -> list[str]:
     """The labels a MediaPipe model can output.
 
     A .tflite model file is also a zip archive that holds its label list.
-    "???" marks unused class numbers and is left out.
+    "???" marks unused class numbers and "background" means "no object"
+    (SSD MobileNetV2), so both are left out.
     """
     with zipfile.ZipFile(model_path) as archive:
         name = next(n for n in archive.namelist() if n.endswith(".txt"))
         lines = archive.read(name).decode("utf-8").splitlines()
-    return [line.strip() for line in lines if line.strip() and line.strip() != "???"]
+    labels = (line.strip() for line in lines)
+    return [label for label in labels if label and label not in NOT_OBJECTS]

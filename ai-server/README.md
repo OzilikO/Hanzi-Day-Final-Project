@@ -57,14 +57,14 @@ type the word. Errors come back as `{"error": "..."}` with status 400 or 404.
 The MediaPipe models are trained on the COCO dataset and know the same 80
 everyday objects, so they can be compared fairly.
 
-| Model | File size | Note |
-|---|---|---|
-| `efficientdet_lite0` (default) | 14 MB | small and fast |
-| `efficientdet_lite2` | 23 MB | larger, more accurate |
-| `ssd_mobilenet_v2` | | an older, light design |
+| Model | File size | Cup found with | Time per photo |
+|---|---|---|---|
+| `efficientdet_lite0` (default) | 14 MB | 0.83 | 41 ms |
+| `efficientdet_lite2` | 23 MB | 0.92 | 121 ms |
+| `ssd_mobilenet_v2` | 11 MB | 0.74 | 29 ms |
 
-First test on `tests/data/cup.jpg` (CPU, my laptop): Lite0 found the cup with
-0.83 confidence in about 40 ms, Lite2 with 0.92 in about 115 ms.
+First test on `tests/data/cup.jpg`, average of 10 runs on my laptop's CPU. All
+three found the cup; the larger model is more confident but about 3 times slower.
 
 ### Comparison for the final report
 
@@ -81,6 +81,10 @@ D:\Anaconda\python.exe -m venv .venv
 .venv\Scripts\python.exe download_models.py
 powershell -ExecutionPolicy Bypass -File .\run.ps1
 ```
+
+If `download_models.py` fails on Windows with an SSL error, download the file
+with `curl.exe --ssl-no-revoke -L -o models\<name>.tflite <url>` (the link is in
+`recognition/models.py`).
 
 `run.ps1` prints the address for the phone. Windows Firewall must allow port
 5000 on the private network.
