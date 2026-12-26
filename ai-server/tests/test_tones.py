@@ -109,10 +109,10 @@ def voice(semitone_curve: np.ndarray, base_hz=160.0, seconds=0.45) -> np.ndarray
     return np.concatenate([silence, sound, silence])
 
 
-def grade(semitone_curve, tone, final=True, base_hz=160.0):
+def grade(semitone_curve, tone, final=True, base_hz=160.0, first=True):
     _, f0 = track_pitch(voice(semitone_curve, base_hz))
     reference = np.nanmedian(f0)
-    return judge_tone(to_semitones(f0, reference), tone, final)
+    return judge_tone(to_semitones(f0, reference), tone, final, first=first)
 
 
 @pytest.mark.parametrize(
@@ -195,3 +195,34 @@ def test_end_of_the_last_syllable_still_counts():
     curve = _with_tail(TEMPLATES[1], -4.0)
     assert grade(curve, 1, final=False).issue is None
     assert "drifted down" in grade(curve, 1, final=True).issue
+
+
+def _with_head(body, head_change):
+    """A curve that starts `head_change` semitones away from `body` and joins
+    it after 15%, as when the previous syllable's tone ends higher or lower."""
+    t = np.linspace(0, 1, 100)
+    head = np.clip(1 - t / 0.15, 0, 1) * head_change
+    return np.interp(t, np.linspace(0, 1, len(body)), body) + head
+
+
+@pytest.mark.parametrize(
+    ("tone", "body", "head_change"),
+    [
+        (1, TEMPLATES[1], 3.0),  # after a high tone: starts above, settles
+        (1, TEMPLATES[1], -3.0),  # after a low tone: starts below, settles
+        (2, TEMPLATES[2], 3.0),
+        (4, TEMPLATES[4], -3.0),
+        (3, TEMPLATES["3_middle"], 3.0),  # after a high tone the drop is bigger
+    ],
+)
+def test_start_coming_from_the_previous_syllable_is_forgiven(tone, body, head_change):
+    result = grade(_with_head(body, head_change), tone, final=tone != 3, first=False)
+    assert result.closest_tone == tone
+    assert result.issue is None
+    assert result.score >= 85
+
+
+def test_start_of_the_first_syllable_still_counts():
+    curve = _with_head(TEMPLATES[1], 3.0)
+    assert grade(curve, 1, first=False).issue is None
+    assert grade(curve, 1, first=True).issue is not None

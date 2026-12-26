@@ -18,6 +18,8 @@ Ozan İnan, Izmir Institute of Technology.
 Planned next: feedback on handwritten strokes (too long, too short, wrong
 direction or wrong place), compared with open stroke data for each character.
 
+Results and experiments for the final report: [`docs/report-notes.md`](docs/report-notes.md).
+
 ## Code checks
 
 Each part has its own GitHub Actions workflow in `.github/workflows/`, which

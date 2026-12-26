@@ -11,10 +11,15 @@ Two parts:
 2. Rules: a few measurements of the curve (how much it rises, falls or dips)
    explain *what* went wrong, e.g. "tone 3 too flat".
 
-Coarticulation: near the end of a syllable the voice already moves towards
-the next syllable's tone (bēi bends down before the light zi of 杯子). So for
-every syllable except the last one of the word, the last 15% counts only a
-fifth as much in the template comparison and is left out of the rules.
+Coarticulation: a syllable's edges are shaped by its neighbours. Near the end
+the voice already moves towards the next tone (bēi bends down before the light
+zi of 杯子), and the start still carries the end of the previous tone. So:
+
+- the last 15% of every syllable except the word's last one, and the first
+  15% of every syllable except the first one, count only a fifth as much in
+  the template comparison;
+- the rules ignore those parts too, except the start of a 3rd tone, because
+  the 3rd tone's drop happens right at its start.
 
 The thresholds are first guesses from the usual description of Mandarin tones
 (Chao tone numbers 55, 35, 214, 51). They are constants so they can be tuned
@@ -30,11 +35,13 @@ MIN_VOICED_FRAMES = 5  # 50 ms of voice; less is not enough to judge a tone
 SIGMA = 0.75  # semitones; the closest tone shapes are only ~1.4 st apart
 CLOSENESS = 1.0  # semitones; shape error at which closeness falls to 61%
 DISPLAY_RANGE = 8.0  # semitones mapped to -1..1 for the app's pitch graph
-TAIL = 0.15  # end part of a syllable that already moves to the next tone
-TAIL_WEIGHT = 0.2  # how much that part counts (1 = as much as the rest)
+HEAD = 0.15  # start of a syllable that still comes from the previous tone
+TAIL = 0.15  # end of a syllable that already moves to the next tone
+EDGE_WEIGHT = 0.2  # how much those parts count (1 = as much as the rest)
 
 _t = np.linspace(0.0, 1.0, POINTS)
-_core = _t <= 1.0 - TAIL  # the points before the tail (17 of 20)
+_head = _t < HEAD  # first 3 of 20 points
+_tail = _t > 1.0 - TAIL  # last 3 of 20 points
 
 
 # A 3rd tone drops early and then stays low (measured on Azure's Mandarin
@@ -86,11 +93,14 @@ def templates_for(tone: int, final: bool, alone: bool = False) -> list[np.ndarra
     return [TEMPLATES["3_middle"]]
 
 
-def point_weights(final: bool) -> np.ndarray:
-    """How much each point counts: the tail of a non-final syllable less."""
+def point_weights(first: bool, final: bool) -> np.ndarray:
+    """How much each point counts: the start of a syllable that follows
+    another one and the end of a syllable that is followed by one count less."""
     weights = np.ones(POINTS)
+    if not first:
+        weights[_head] = EDGE_WEIGHT
     if not final:
-        weights[~_core] = TAIL_WEIGHT
+        weights[_tail] = EDGE_WEIGHT
     return weights / weights.sum()
 
 
@@ -112,8 +122,8 @@ def fit(
     return distance, fitted + center
 
 
-def best_fit(curve: np.ndarray, tone: int, final: bool, alone: bool):
-    weights = point_weights(final)
+def best_fit(curve: np.ndarray, tone: int, final: bool, alone: bool, first: bool):
+    weights = point_weights(first, final)
     return min(
         (fit(curve, t, weights) for t in templates_for(tone, final, alone)),
         key=lambda r: r[0],
@@ -121,9 +131,11 @@ def best_fit(curve: np.ndarray, tone: int, final: bool, alone: bool):
 
 
 def tone_distances(
-    curve: np.ndarray, final: bool, alone: bool = False
+    curve: np.ndarray, final: bool, alone: bool = False, first: bool = True
 ) -> dict[int, float]:
-    return {tone: best_fit(curve, tone, final, alone)[0] for tone in (1, 2, 3, 4)}
+    return {
+        tone: best_fit(curve, tone, final, alone, first)[0] for tone in (1, 2, 3, 4)
+    }
 
 
 def tone_probabilities(distances: dict[int, float]) -> dict[int, float]:
@@ -133,11 +145,16 @@ def tone_probabilities(distances: dict[int, float]) -> dict[int, float]:
 
 
 def find_issue(
-    curve: np.ndarray, tone: int, final: bool, alone: bool = False
+    curve: np.ndarray, tone: int, final: bool, alone: bool = False, first: bool = True
 ) -> str | None:
     """Explain what is wrong with the shape, or None if it fits the tone."""
+    keep = np.ones(POINTS, dtype=bool)
     if not final:  # the tail already moves to the next syllable's tone
-        curve = curve[_core]
+        keep &= ~_tail
+    # The start of a 3rd tone is kept: its drop happens right there.
+    if not first and tone != 3:  # the start still comes from the previous tone
+        keep &= ~_head
+    curve = curve[keep]
     n = len(curve)
     start, end = curve[:3].mean(), curve[-3:].mean()
     low, low_at = curve.min(), curve.argmin() / (n - 1)
@@ -199,7 +216,11 @@ def find_issue(
 
 
 def judge_tone(
-    semitones: np.ndarray, tone: int, final: bool, alone: bool = False
+    semitones: np.ndarray,
+    tone: int,
+    final: bool,
+    alone: bool = False,
+    first: bool = True,
 ) -> ToneResult:
     """Grade one syllable. `semitones` is its pitch relative to the speaker;
     `final` = last syllable of the word, `alone` = the word has one syllable."""
@@ -215,20 +236,20 @@ def judge_tone(
             [],
         )
     curve = np.convolve(np.pad(curve, 1, mode="edge"), np.ones(3) / 3, mode="valid")
-    distances = tone_distances(curve, final, alone)
+    distances = tone_distances(curve, final, alone, first)
     probabilities = tone_probabilities(distances)
     closest = min(distances, key=distances.get)
     score = probabilities[tone]
     if closest == tone:
         closeness = np.exp(-(distances[tone] ** 2) / (2 * CLOSENESS**2))
         score = max(score, float(closeness))
-    target = best_fit(curve, tone, final, alone)[1]
+    target = best_fit(curve, tone, final, alone, first)[1]
     return ToneResult(
         target_tone=tone,
         closest_tone=closest,
         probabilities=probabilities,
         score=round(100 * score),
-        issue=find_issue(curve, tone, final, alone),
+        issue=find_issue(curve, tone, final, alone, first),
         f0_norm=_for_display(curve),
         target_norm=_for_display(target),
     )

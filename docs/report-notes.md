@@ -1,0 +1,111 @@
+# Notes for the final report
+
+Results and design decisions to use in the 2-page report and the presentation.
+Newest at the bottom of each section. Numbers come from the test recordings in
+`ai-server/tests/data/speech/` (Azure's Mandarin voice, some with a tone changed
+on purpose) and from synthetic voices in `ai-server/tests/test_tones.py`.
+
+## 1. Object recognition: ready-made models (no training)
+
+Training our own model is out of scope, so ready-made MediaPipe models trained
+on COCO (80 objects) are compared. First test on `tests/data/cup.jpg`, 10 runs
+on the laptop CPU:
+
+| Model | File size | Cup found with | Time per photo |
+|---|---|---|---|
+| efficientdet_lite0 (default) | 14 MB | 0.83 | 41 ms |
+| efficientdet_lite2 | 23 MB | 0.92 | 121 ms |
+| ssd_mobilenet_v2 | 11 MB | 0.74 | 29 ms |
+
+To do: the same comparison on a set of labelled photos (accuracy, speed, size).
+
+## 2. Pronunciation: why our own tone check is needed
+
+- Azure AI Speech pronunciation assessment works for Mandarin, but it does
+  **not detect tones**. It scores the consonants and vowels of each syllable.
+- Idea tested: use Azure's speech recognition confidence (N-best) to detect
+  tone errors. It returned only one hypothesis for Mandarin, and the
+  confidence is influenced by the language model (common words win), so it
+  cannot say *which* tone was said. Kept only as an extra signal.
+- Our tone check: voice pitch with Praat (parselmouth), cut at Azure's
+  syllable times, turned into semitones relative to the speaker's voice, and
+  compared with the ideal shape of each tone. librosa's pYIN was tried first
+  but lost the voice in whole syllables (a full tone 4); Praat did not.
+
+| Recording | Azure alone | Azure + our tone check |
+|---|---|---|
+| 苹果, correct | 100 | 85 good |
+| 苹果, guǒ said with tone 1 | 98.8 | 54 fail ("tone 3 too flat") |
+| 好, said with tone 4 | 94.0 | 37 fail ("tone 3 fell like tone 4") |
+| 你好, correct (nǐ spoken as ní) | 97.6 | 88 good |
+| 杯子, correct (neutral tone zi) | 100 | 96 good |
+
+Speed: Azure 0.5-0.9 s per word, our tone check about 10 ms.
+
+Other findings:
+- Azure's voice, asked for a "wrong" tone, sometimes says almost the right
+  one (好 with tone 2 sounded nearly like tone 3), so computer-made wrong tones
+  are weak test data. Real recordings with deliberate mistakes are needed.
+- Azure's voice drops the small final rise of tone 3 (guǒ falls and stays
+  low), which is also common in real speech. The tone 3 templates allow it.
+- Azure joins 你好 into one "syllable" entry (because of the 3 + 3 tone
+  change); its per-character phoneme list is used instead (bug found by a
+  user test on 2026-12-26).
+
+## 3. Experiment: forgiving the edges of a syllable (coarticulation)
+
+Observation from testing with my own voice: at the end of a syllable the voice
+already moves towards the next tone (saying bēi, the pitch bends towards zi),
+and the start of a syllable still carries the end of the previous one.
+
+### 3a. End of the syllable (commit 497f33a)
+
+In every syllable except the word's last one, the last 15% counts only 20%
+in the template comparison and is ignored by the feedback rules. The last
+syllable keeps it (no next tone, and the tone 3 final rise is there).
+
+| Synthetic case (end bent towards the next tone) | Before | After |
+|---|---|---|
+| tone 1 bending down 4 st (bēi before zi) | 74, "tone 1 drifted down" | 92, no issue |
+| tone 2 dropping 3 st towards a tone 4 | 85 | 95 |
+| tone 4 turning up 3 st towards a tone 1 | 85 | 94 |
+
+### 3b. Start of the syllable
+
+Same idea for the first 15% of every syllable except the word's first one.
+15 synthetic syllables (5 tone shapes × start bent +3, 0, -3 semitones), as
+non-first syllables:
+
+| Variant | Judged right (closest tone and no false feedback) |
+|---|---|
+| no start allowance | 12 / 15 (tone 1 starting high was taken for tone 3, score 43) |
+| start counts less in the template comparison | 12 / 15, scores higher (that tone 1: 94) |
+| ... and the rules ignore the start for every tone | 9 / 15: every tone 3 got "needs a lower dip" |
+| ... and the rules ignore the start except for tone 3 (**chosen**) | 13 / 15 |
+
+Why tone 3 is different: its drop happens right at the start, so ignoring the
+start hides the most important part of the tone.
+
+Side effect: the wrong-tone guǒ (said with tone 1) rose from 50 to 57, which
+is "warn" instead of "fail". Added rule: when both checks agree that another
+tone was said (the closest shape is another tone *and* the rules find a
+problem), the syllable fails (at most 54), because a wrong tone changes the
+meaning of the word. With it the result is 54 fail again.
+
+Remaining 2 / 15: a tone 3 that starts already low (after a tone that ended
+low) gets "too flat" / "needs a lower dip" although its shape score is high
+(95-96). Fixing it needs the syllable's height compared with the speaker's
+voice, not only its shape.
+
+## 4. Known issues / next steps
+
+- **Syllable boundaries vs. tones** (seen on 老师 lǎo shī with my own voice):
+  the cut between syllables does not always match where the tone changes, so
+  the end of lǎo and the start of shī get mixed up, and a piece of one tone
+  is graded as the other. The cut comes from Azure's syllable times. To try
+  later: move the cut to the nearest pitch break or voicing gap, or to the
+  point where the curve best splits into the two expected tone shapes.
+- Tone 3 after a low-ending tone (see 3b).
+- All thresholds were tuned on Azure's voice and synthetic voices; record
+  real learners (and myself with deliberate mistakes) to tune and to measure
+  accuracy.

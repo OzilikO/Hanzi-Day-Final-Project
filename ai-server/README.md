@@ -95,9 +95,11 @@ two signals:
    each curve with the ideal shape of each tone (`tones.py`). The closest shape
    gives `closest_tone` and the probabilities; a few measurements (how far it
    rises, falls or dips) explain what went wrong.
-   Near the end of a syllable the voice already moves towards the next tone
-   (bēi bends down before the light zi of 杯子), so in every syllable but the
-   last, the last 15% counts only a fifth as much.
+   The edges of a syllable are shaped by its neighbours: near the end the
+   voice already moves towards the next tone (bēi bends down before the light
+   zi of 杯子), and the start still carries the previous tone. So the last 15%
+   of every syllable but the word's last, and the first 15% of every syllable
+   but the first, count only a fifth as much.
 3. `grader.py` combines them: `score = 0.4 × Azure syllable score + 0.6 × tone
    score`, capped by the Azure score when the sounds themselves were wrong.
 
@@ -111,7 +113,7 @@ purpose (`tests/data/speech/`):
 
 | Recording | Azure alone | With the tone check | Feedback |
 |---|---|---|---|
-| 苹果, correct | 100 | 88 good | píng good, guǒ "right tone, but not very clear" |
+| 苹果, correct | 100 | 85 good | píng good, guǒ "right tone, but not very clear" |
 | 苹果, guǒ said with tone 1 | 98.8 | 54 fail | "tone 3 too flat. Let your voice dip and rise." |
 | 好, said with tone 4 | 94.0 | 37 fail | "tone 3 fell like tone 4. Drop early, then stay low." |
 

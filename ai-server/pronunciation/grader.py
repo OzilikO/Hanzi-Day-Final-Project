@@ -5,7 +5,8 @@ For every character of the word:
     segment score = Azure's accuracy for that syllable (consonant + vowel)
     tone score    = how well the pitch curve matches the spoken tone (tones.py)
     score         = 0.4 * segment + 0.6 * tone, but never above the segment
-                    score when the sounds themselves failed
+                    score when the sounds themselves failed, and a fail when
+                    both tone checks agree another tone was said
 
 Azure also says *where* each syllable is in the recording, so the pitch is cut
 at those times before the tone check. The JSON matches the app's contract:
@@ -127,7 +128,11 @@ def grade(word: str, samples: np.ndarray, assessment: dict) -> dict:
         start = azure["offset"] / TICKS_PER_SECOND
         end = start + azure["duration"] / TICKS_PER_SECOND
         piece = semitones[(times >= start) & (times < end)]
-        results.append(_grade_syllable(syllable, azure["accuracy"], piece, alone))
+        results.append(
+            _grade_syllable(
+                syllable, azure["accuracy"], piece, alone, first=not results
+            )
+        )
 
     overall = round(float(np.mean([r["score"] for r in results])))
     best = assessment["NBest"][0]
@@ -147,7 +152,11 @@ def grade(word: str, samples: np.ndarray, assessment: dict) -> dict:
 
 
 def _grade_syllable(
-    syllable: Syllable, segment: float, piece: np.ndarray, alone: bool
+    syllable: Syllable,
+    segment: float,
+    piece: np.ndarray,
+    alone: bool,
+    first: bool,
 ) -> dict:
     result = _base(syllable)
     result["segment_score"] = round(segment)
@@ -158,11 +167,16 @@ def _grade_syllable(
         score = segment
         result.update(tone_score=None, closest_tone=None, probabilities={}, issue=None)
     else:
-        tone = judge_tone(piece, syllable.surface_tone, syllable.final, alone)
+        tone = judge_tone(
+            piece, syllable.surface_tone, syllable.final, alone, first=first
+        )
         tone_score = tone.score if tone.score is not None else 0
         score = SEGMENT_WEIGHT * segment + TONE_WEIGHT * tone_score
         if segment < WARN:  # wrong sounds: a good tone cannot save the syllable
             score = min(score, segment)
+        wrong_tone = tone.closest_tone not in (None, syllable.surface_tone)
+        if wrong_tone and tone.issue:  # both checks agree: another tone was said,
+            score = min(score, WARN - 1)  # which changes the word's meaning
         result.update(
             tone_score=tone.score,
             closest_tone=tone.closest_tone,
