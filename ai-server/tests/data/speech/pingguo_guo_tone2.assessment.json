@@ -1,0 +1,60 @@
+{
+ "RecognitionStatus": "Success",
+ "Offset": 700000,
+ "Duration": 7900000,
+ "DisplayText": "苹果。",
+ "SNR": 46.313957,
+ "NBest": [
+  {
+   "Confidence": 0.9221331,
+   "Lexical": "苹果",
+   "ITN": "苹果",
+   "MaskedITN": "苹果",
+   "Display": "苹果。",
+   "AccuracyScore": 100.0,
+   "FluencyScore": 100.0,
+   "CompletenessScore": 100.0,
+   "PronScore": 100.0,
+   "Words": [
+    {
+     "Word": "苹果",
+     "Offset": 700000,
+     "Duration": 7900000,
+     "Confidence": 0.0,
+     "AccuracyScore": 100.0,
+     "ErrorType": "None",
+     "Syllables": [
+      {
+       "Syllable": "",
+       "Grapheme": "苹",
+       "Offset": 700000,
+       "Duration": 3500000,
+       "AccuracyScore": 100.0
+      },
+      {
+       "Syllable": "",
+       "Grapheme": "果",
+       "Offset": 4300000,
+       "Duration": 4300000,
+       "AccuracyScore": 100.0
+      }
+     ],
+     "Phonemes": [
+      {
+       "Phoneme": "ping 2",
+       "Offset": 700000,
+       "Duration": 3500000,
+       "AccuracyScore": 100.0
+      },
+      {
+       "Phoneme": "guo 3",
+       "Offset": 4300000,
+       "Duration": 4300000,
+       "AccuracyScore": 100.0
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

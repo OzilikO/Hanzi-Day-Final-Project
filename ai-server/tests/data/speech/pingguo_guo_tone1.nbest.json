@@ -1,0 +1,15 @@
+{
+ "RecognitionStatus": "Success",
+ "Offset": 1500000,
+ "Duration": 6400000,
+ "DisplayText": "平锅。",
+ "NBest": [
+  {
+   "Confidence": 0.50455266,
+   "Lexical": "平 锅",
+   "ITN": "平 锅",
+   "MaskedITN": "平锅",
+   "Display": "平锅。"
+  }
+ ]
+}

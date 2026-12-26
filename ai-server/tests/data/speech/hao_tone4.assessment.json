@@ -1,0 +1,47 @@
+{
+ "RecognitionStatus": "Success",
+ "Offset": 600000,
+ "Duration": 5700000,
+ "DisplayText": "好。",
+ "SNR": 43.942974,
+ "NBest": [
+  {
+   "Confidence": 0.44456443,
+   "Lexical": "好",
+   "ITN": "好",
+   "MaskedITN": "好",
+   "Display": "好。",
+   "AccuracyScore": 90.0,
+   "FluencyScore": 100.0,
+   "CompletenessScore": 100.0,
+   "PronScore": 94.0,
+   "Words": [
+    {
+     "Word": "好",
+     "Offset": 600000,
+     "Duration": 5700000,
+     "Confidence": 0.0,
+     "AccuracyScore": 90.0,
+     "ErrorType": "None",
+     "Syllables": [
+      {
+       "Syllable": "",
+       "Grapheme": "好",
+       "Offset": 600000,
+       "Duration": 5700000,
+       "AccuracyScore": 86.0
+      }
+     ],
+     "Phonemes": [
+      {
+       "Phoneme": "hao 4",
+       "Offset": 600000,
+       "Duration": 5700000,
+       "AccuracyScore": 86.0
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

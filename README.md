@@ -11,7 +11,7 @@ Ozan İnan, Izmir Institute of Technology.
 
 | Folder | What it is | Status |
 |---|---|---|
-| [`ai-server/`](ai-server) | Flask AI server on my computer: photo → Chinese words (MediaPipe object detection) | working |
+| [`ai-server/`](ai-server) | Flask AI server on my computer: photo → Chinese words (MediaPipe object detection), pronunciation and tone feedback (Azure AI Speech + pitch analysis) | working |
 | `app/` | Flutter mobile app | planned |
 | `cloud-server/` | Django server in Docker on a cloud VM: words, scores, review schedule | planned |
 

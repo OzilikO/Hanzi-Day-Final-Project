@@ -1,0 +1,15 @@
+{
+ "RecognitionStatus": "Success",
+ "Offset": 1500000,
+ "Duration": 4000000,
+ "DisplayText": "好。",
+ "NBest": [
+  {
+   "Confidence": 0.069355026,
+   "Lexical": "好",
+   "ITN": "好",
+   "MaskedITN": "好",
+   "Display": "好。"
+  }
+ ]
+}

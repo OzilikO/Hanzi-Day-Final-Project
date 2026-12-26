@@ -13,5 +13,7 @@ $ips = Get-NetIPAddress -AddressFamily IPv4 -PrefixOrigin Dhcp -ErrorAction Sile
 foreach ($ip in $ips) {
     Write-Host "Phone URL: http://${ip}:$env:PORT" -ForegroundColor Green
 }
+# The browser allows the microphone only on localhost, so open the demo here.
+Write-Host "Pronunciation demo: http://localhost:$env:PORT/demo" -ForegroundColor Green
 
 & "$PSScriptRoot\.venv\Scripts\python.exe" "$PSScriptRoot\app.py"

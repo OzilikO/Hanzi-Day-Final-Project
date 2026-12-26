@@ -1,8 +1,13 @@
 # HanziDay AI server
 
 The AI server of **HanziDay**, an app that teaches Chinese from your daily life.
-This first part does **object recognition**: the phone sends a photo, and the
-server answers with the Chinese words for the objects in it.
+It does two things:
+
+1. **Object recognition**: the phone sends a photo, and the server answers
+   with the Chinese words for the objects in it.
+2. **Pronunciation check**: the phone sends a recording of a word, and the
+   server answers with a score and feedback for every character, including
+   what is wrong with the tone ("tone 3 too flat. Let your voice dip and rise.").
 
 It is a Flask server that runs on my own computer. The phone reaches it over the
 local network (`http://192.168.x.x:5000`), like Backend server 1 of Mini Project 4.
@@ -14,6 +19,9 @@ local network (`http://192.168.x.x:5000`), like Backend server 1 of Mini Project
 | `GET` | `/` | Service name, default model, loaded models, number of words |
 | `GET` | `/api/models` | The loaded recognition models |
 | `POST` | `/api/recognize` | Photo in the multipart field `image` → up to 3 Chinese words |
+| `POST` | `/api/pronunciation` | Recording in the multipart field `audio` + the word in `word` → score and feedback |
+| `GET` | `/api/speak?word=苹果` | A native voice saying the word (WAV), for the "listen" button |
+| `GET` | `/demo` | A web page to try the pronunciation check from the browser |
 
 Choose a model with `?model=efficientdet_lite2`; without it the default model is used.
 
@@ -39,7 +47,91 @@ The first guess is the main answer, the others are the app's "Other guesses".
 An empty `guesses` list means nothing known was found, and the app lets the user
 type the word. Errors come back as `{"error": "..."}` with status 400 or 404.
 
-## How it works
+## Pronunciation check
+
+```bash
+curl -F "word=苹果" -F "audio=@tests/data/speech/pingguo_guo_tone1.wav" http://localhost:5000/api/pronunciation
+```
+
+```json
+{
+  "word": "苹果",
+  "overall_score": 54,
+  "status": "fail",
+  "heard": "苹果",
+  "azure": {"pronunciation": 98.8, "accuracy": 98.0, "fluency": 100.0, "completeness": 100.0},
+  "syllables": [
+    {"han": "苹", "pinyin": "píng", "target_tone": 2, "surface_tone": 2, "...": "..."},
+    {"han": "果", "pinyin": "guǒ", "target_tone": 3, "surface_tone": 3, "sandhi": null,
+     "segment_score": 94, "tone_score": 20, "score": 50, "status": "fail",
+     "feedback": "tone 3 too flat. Let your voice dip and rise.",
+     "closest_tone": 1, "probabilities": {"1": 0.68, "2": 0.12, "3": 0.2, "4": 0.01},
+     "issue": "tone 3 too flat. Let your voice dip and rise.",
+     "f0_norm": [0.01, 0.01, "... 20 points"], "target_norm": [0.3, 0.1, "... 20 points"]}
+  ],
+  "milliseconds": {"azure": 522.8, "tones": 6.8}
+}
+```
+
+- `target_tone` is the tone in the dictionary, `surface_tone` the tone that is
+  really spoken (tone sandhi: 你好 nǐ hǎo is said ní hǎo), and the one graded.
+- `status`: `good` (85+), `warn` (55-84) or `fail` (below 55).
+- `f0_norm` is the user's pitch and `target_norm` the ideal shape, 20 points
+  from -1 (low) to 1 (high), for the pitch graph in the app.
+- Errors: 400 (no word, no audio, unreadable audio), 422 (no speech heard),
+  502 (Azure not reachable), 503 (no Azure key in `.env`).
+
+### How it works
+
+Azure AI Speech has pronunciation assessment for Mandarin, but it **does not
+check tones**: it gave 98.8 to 苹果 said with a level guǒ. So the server uses
+two signals:
+
+1. **Azure** (`pronunciation/azure.py`, REST API) scores the sounds of every
+   syllable and says where each syllable is in the recording.
+2. **Our tone check** measures the voice pitch with Praat (`pitch.py`), cuts it
+   at Azure's syllable times, turns it into semitones relative to the
+   speaker's own voice (so men and women are graded the same), and compares
+   each curve with the ideal shape of each tone (`tones.py`). The closest shape
+   gives `closest_tone` and the probabilities; a few measurements (how far it
+   rises, falls or dips) explain what went wrong.
+3. `grader.py` combines them: `score = 0.4 × Azure syllable score + 0.6 × tone
+   score`, capped by the Azure score when the sounds themselves were wrong.
+
+`syllables.py` finds the pinyin (pypinyin) and the spoken tones: 3 + 3 → 2 + 3,
+不 before a 4th tone, 一 before other tones. Neutral tones (子 in 杯子) are
+graded on the sounds only.
+
+Recordings made with Azure's Mandarin voice, some with a tone changed on
+purpose (`tests/data/speech/`):
+
+| Recording | Azure alone | With the tone check | Feedback |
+|---|---|---|---|
+| 苹果, correct | 100 | 88 good | píng good, guǒ "right tone, but not very clear" |
+| 苹果, guǒ said with tone 1 | 98.8 | 54 fail | "tone 3 too flat. Let your voice dip and rise." |
+| 好, said with tone 4 | 94.0 | 37 fail | "tone 3 fell like tone 4. Drop early, then stay low." |
+
+Azure takes about 0.5-0.9 s per word, the tone check about 10 ms.
+
+The tone thresholds are first values from the usual description of the tones
+and from these recordings. The next step is to tune them with real learners'
+recordings.
+
+### Azure key
+
+The key is kept in `ai-server/.env`, which git ignores. Copy `.env.example` to
+`.env` and fill in `SPEECH_KEY` (Azure portal → the Speech resource → Keys and
+Endpoint). The Free F0 tier gives 5 audio hours a month. Without a key the
+server still starts; only the pronunciation routes answer 503. The tests never
+call Azure: they use saved Azure answers.
+
+### Demo page
+
+Start the server and open <http://localhost:5000/demo> on the same computer
+(browsers allow the microphone only on `localhost` or HTTPS). Type a word,
+press **Listen** to hear it, **Record** to say it, or upload a WAV file.
+
+## How object recognition works
 
 1. `recognition/images.py` reads the photo, turns it upright (phones store a
    rotation tag) and makes it at most 1280 px wide.
@@ -104,6 +196,10 @@ On Linux (CI, Docker), MediaPipe also needs the OpenGL ES library:
 - `tests/test_images_and_words.py`: photo loading and the word list.
 - `tests/test_mediapipe_models.py`: the real models; every model label has a
   Chinese word, and every model finds the cup. Skipped if no model is downloaded.
+- `tests/test_tones.py`: pinyin, tone sandhi, and the tone check on synthetic
+  voices (correct and wrong tones, low and high voices).
+- `tests/test_pronunciation.py`: audio loading, the Azure client (network call
+  replaced), grading of the saved recordings, and the API with a fake Azure.
 
 GitHub Actions (`.github/workflows/ci_ai_server.yaml` in the repository root) runs ruff, pre-commit and
 all tests, including the real models, on every push and pull request to `main`.
@@ -114,6 +210,14 @@ all tests, including the real models, on every push and pull request to `main`.
 app.py                      Flask API
 download_models.py          downloads the models into models/
 run.ps1                     starts the server on Windows
+demo/pronunciation.html     browser page to try the pronunciation check
+pronunciation/
+  syllables.py              pinyin, tones and tone sandhi of a word
+  pitch.py                  voice pitch with Praat, semitones
+  tones.py                  tone shapes, probabilities and feedback rules
+  azure.py                  Azure pronunciation assessment and voice (REST)
+  audio.py                  reads the upload, makes 16 kHz WAV for Azure
+  grader.py                 combines Azure and the tone check into the result
 recognition/
   base.py                   Recognizer interface, Detection, Box
   mediapipe_detector.py     MediaPipe Object Detector
@@ -121,5 +225,5 @@ recognition/
   images.py                 photo loading
   vocabulary.py             label -> Chinese word, best guesses
   coco_words.json           80 objects: characters, pinyin, English
-tests/                      pytest tests and a test photo
+tests/                      pytest tests, a test photo and test recordings
 ```

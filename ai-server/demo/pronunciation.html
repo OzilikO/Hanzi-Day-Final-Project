@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HanziDay pronunciation demo</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --ink: #1d1b18; --muted: #6b665e; --line: #e3ded4;
+    --accent: #c8102e; --good: #1f8a4c; --warn: #c27c0e; --fail: #c8102e; --target: #9a948a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161513; --card: #211f1c; --ink: #f1eee8; --muted: #a39d93; --line: #38342e;
+      --accent: #ff5a6e; --good: #4cc27e; --warn: #e6a73a; --fail: #ff5a6e; --target: #7d776d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.45 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  input[type=text] { font-size: 28px; width: 7em; padding: 6px 10px; border-radius: 10px;
+                     border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  button, .file { font: inherit; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+                  border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .chip { padding: 4px 12px; font-size: 18px; }
+  #record { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  #record.on { animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .65; } }
+  .file input { display: none; }
+  #message { color: var(--muted); min-height: 1.5em; margin-top: 10px; }
+  #message.error { color: var(--fail); }
+  #result { margin-top: 18px; display: none; }
+  .summary { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+  .ring { width: 108px; height: 108px; border-radius: 50%; display: grid; place-items: center;
+          font-size: 34px; font-weight: 700; border: 8px solid var(--line); }
+  .compare { color: var(--muted); font-size: 14px; }
+  .compare b { color: var(--ink); }
+  .syllables { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+               gap: 14px; margin-top: 18px; }
+  .syl { border-left: 6px solid var(--line); }
+  .syl .head { display: flex; justify-content: space-between; align-items: baseline; }
+  .han { font-size: 40px; line-height: 1; }
+  .py { font-size: 20px; margin-left: 8px; color: var(--muted); }
+  .score { font-size: 26px; font-weight: 700; }
+  .feedback { margin: 8px 0; }
+  .hint { font-size: 13px; color: var(--muted); }
+  .bars { display: grid; grid-template-columns: auto 1fr auto; gap: 3px 8px; font-size: 13px;
+          color: var(--muted); align-items: center; margin-top: 6px; }
+  .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--muted); }
+  .bar.target span { background: var(--accent); }
+  svg { width: 100%; height: 90px; display: block; margin-top: 6px; }
+  .good { color: var(--good); border-color: var(--good); }
+  .warn { color: var(--warn); border-color: var(--warn); }
+  .fail { color: var(--fail); border-color: var(--fail); }
+  .syl.s-good { border-left-color: var(--good); } .syl.s-warn { border-left-color: var(--warn); }
+  .syl.s-fail { border-left-color: var(--fail); } .syl svg { color: var(--ink); }
+  .legend { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>HanziDay · pronunciation check</h1>
+  <p class="sub">Azure scores the sounds of each syllable; our pitch analysis checks the tone.</p>
+
+  <section class="card">
+    <div class="row">
+      <input id="word" type="text" value="苹果" aria-label="Chinese word">
+      <button id="listen">▶ Listen</button>
+      <button id="record">● Record</button>
+      <label class="file">Upload a file<input id="upload" type="file" accept="audio/*,.wav"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <span class="hint">Try:</span>
+      <button class="chip">苹果</button><button class="chip">你好</button><button class="chip">好</button>
+      <button class="chip">杯子</button><button class="chip">老师</button><button class="chip">不是</button>
+    </div>
+    <div id="message">Click Record, say the word, click Stop.</div>
+  </section>
+
+  <section id="result"></section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const RATE = 16000;
+let recorder = null;
+
+function say(text, isError = false) {
+  $("message").textContent = text;
+  $("message").className = isError ? "error" : "";
+}
+
+document.querySelectorAll(".chip").forEach((chip) =>
+  chip.addEventListener("click", () => { $("word").value = chip.textContent; }));
+
+$("listen").addEventListener("click", async () => {
+  const response = await fetch(`/api/speak?word=${encodeURIComponent($("word").value)}`);
+  if (!response.ok) return say((await response.json()).error, true);
+  new Audio(URL.createObjectURL(await response.blob())).play();
+});
+
+$("upload").addEventListener("change", (event) => {
+  const file = event.target.files[0];
+  if (file) send(file, file.name);
+  event.target.value = "";
+});
+
+$("record").addEventListener("click", async () => {
+  if (recorder) return stop();
+  if (!navigator.mediaDevices) {
+    return say("The microphone only works on http://localhost. Upload a file instead.", true);
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const context = new AudioContext();
+    const source = context.createMediaStreamSource(stream);
+    const node = context.createScriptProcessor(4096, 1, 1);
+    const chunks = [];
+    node.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    source.connect(node); node.connect(context.destination);
+    recorder = { stream, context, node, chunks };
+    $("record").textContent = "■ Stop"; $("record").classList.add("on");
+    say("Recording… say the word, then click Stop.");
+  } catch (e) {
+    say("Could not open the microphone: " + e.message, true);
+  }
+});
+
+function stop() {
+  const { stream, context, node, chunks } = recorder;
+  recorder = null;
+  node.disconnect(); stream.getTracks().forEach((t) => t.stop());
+  $("record").textContent = "● Record"; $("record").classList.remove("on");
+  const samples = downsample(concat(chunks), context.sampleRate, RATE);
+  context.close();
+  send(new Blob([wav(samples, RATE)], { type: "audio/wav" }), "recording.wav");
+}
+
+function concat(chunks) {
+  const out = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
+  let i = 0; for (const c of chunks) { out.set(c, i); i += c.length; }
+  return out;
+}
+
+function downsample(samples, from, to) {
+  if (from === to) return samples;
+  const ratio = from / to, out = new Float32Array(Math.floor(samples.length / ratio));
+  for (let i = 0; i < out.length; i++) {   // average each block: a simple low-pass
+    const a = Math.floor(i * ratio), b = Math.floor((i + 1) * ratio);
+    let sum = 0; for (let k = a; k < b; k++) sum += samples[k];
+    out[i] = sum / (b - a);
+  }
+  return out;
+}
+
+function wav(samples, rate) {
+  const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
+  const text = (o, s) => [...s].forEach((c, i) => view.setUint8(o + i, c.charCodeAt(0)));
+  text(0, "RIFF"); view.setUint32(4, 36 + samples.length * 2, true); text(8, "WAVE");
+  text(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true); view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  text(36, "data"); view.setUint32(40, samples.length * 2, true);
+  samples.forEach((s, i) => view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32767, true));
+  return view.buffer;
+}
+
+async function send(blob, name) {
+  say("Checking…");
+  const form = new FormData();
+  form.append("word", $("word").value);
+  form.append("audio", blob, name);
+  try {
+    const response = await fetch("/api/pronunciation", { method: "POST", body: form });
+    const body = await response.json();
+    if (!response.ok) return say(body.error, true);
+    show(body);
+    say(`Azure ${body.milliseconds.azure} ms · tone analysis ${body.milliseconds.tones} ms`);
+  } catch (e) {
+    say("The server did not answer: " + e.message, true);
+  }
+}
+
+function graph(user, target) {
+  const W = 200, H = 80, y = (v) => H / 2 - v * (H / 2 - 4);
+  const line = (v) => v.map((p, i) => `${(i / (v.length - 1)) * W},${y(p)}`).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="pitch curve">
+    <line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="var(--line)"/>
+    ${target.length ? `<polyline points="${line(target)}" fill="none" stroke="var(--target)" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>` : ""}
+    ${user.length ? `<polyline points="${line(user)}" fill="none" stroke="currentColor" stroke-width="3" vector-effect="non-scaling-stroke"/>` : ""}
+  </svg>`;
+}
+
+function bars(s) {
+  const p = s.probabilities || {};
+  if (!Object.keys(p).length) return "";
+  return `<div class="bars">${[1, 2, 3, 4].map((t) => `
+    <span>tone ${t}</span>
+    <div class="bar ${t === s.surface_tone ? "target" : ""}"><span style="width:${(p[t] || 0) * 100}%"></span></div>
+    <span>${Math.round((p[t] || 0) * 100)}%</span>`).join("")}</div>`;
+}
+
+function show(r) {
+  const azure = r.azure.pronunciation;
+  $("result").style.display = "block";
+  $("result").innerHTML = `
+    <div class="card summary">
+      <div class="ring ${r.status}">${r.overall_score}</div>
+      <div>
+        <div style="font-size:22px">${r.word} · <span class="${r.status}">${r.status}</span></div>
+        <div class="compare">Azure alone (no tone check): <b>${azure ?? "–"}</b> · heard “${r.heard}”</div>
+        <div class="legend">— your pitch &nbsp; - - ideal shape for the tone</div>
+      </div>
+    </div>
+    <div class="syllables">${r.syllables.map((s) => `
+      <div class="card syl s-${s.status}">
+        <div class="head">
+          <div><span class="han">${s.han}</span><span class="py">${s.pinyin}</span></div>
+          <div class="score ${s.status}">${s.score}</div>
+        </div>
+        <div class="feedback">${s.feedback}</div>
+        <div class="hint">sounds ${s.segment_score} · tone ${s.tone_score ?? "–"}${s.closest_tone ? ` · closest tone ${s.closest_tone}` : ""}</div>
+        ${s.sandhi ? `<div class="hint">${s.sandhi}</div>` : ""}
+        ${graph(s.f0_norm, s.target_norm)}
+        ${bars(s)}
+      </div>`).join("")}
+    </div>`;
+}
+</script>
+</body>
+</html>

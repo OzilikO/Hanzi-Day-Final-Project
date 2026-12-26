@@ -4,6 +4,11 @@ flask>=3.1
 pillow>=11
 numpy>=1.26
 
+# Pronunciation check: pitch tracking (Praat), pinyin and tones, the .env file
+praat-parselmouth>=0.4.5
+pypinyin>=0.53
+python-dotenv>=1.0
+
 # Development: tests and code checks
 pytest>=8
 ruff==0.17.6

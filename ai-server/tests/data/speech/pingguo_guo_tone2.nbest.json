@@ -1,0 +1,15 @@
+{
+ "RecognitionStatus": "Success",
+ "Offset": 1500000,
+ "Duration": 6800000,
+ "DisplayText": "苹果。",
+ "NBest": [
+  {
+   "Confidence": 0.95988965,
+   "Lexical": "苹 果",
+   "ITN": "苹 果",
+   "MaskedITN": "苹果",
+   "Display": "苹果。"
+  }
+ ]
+}
