@@ -74,7 +74,7 @@
     <ol class="steps">
       <li>Read the card. If you like, press ▶ to hear an example.</li>
       <li>Press <b>Record</b>, say the word once, press <b>Stop</b> (or press the space bar twice).</li>
-      <li>Press <b>Next card</b>.</li>
+      <li>Press <b>Next card</b> (or the <b>D</b> key; <b>S</b> goes back).</li>
     </ol>
     <div class="warning">
       <b>About the app’s answer.</b> After each recording the app shows which tones it heard.
@@ -110,8 +110,8 @@
       <div id="verdict" hidden></div>
     </div>
     <div class="nav">
-      <button id="prev">← Previous</button>
-      <button id="next">Next card →</button>
+      <button id="prev">← Previous <span class="muted">(S)</span></button>
+      <button id="next">Next card → <span class="muted">(D)</span></button>
     </div>
     <details>
       <summary>All cards</summary>
@@ -193,7 +193,7 @@ function show() {
   setStatus(recorded[t.id] ? "Recorded ✓ (recording again replaces it)" : "");
   $("record").textContent = recorded[t.id] ? "● Record again" : "● Record";
   $("prev").disabled = index === 0;
-  $("next").textContent = index === tasks.length - 1 ? "Finish" : "Next card →";
+  $("next").innerHTML = (index === tasks.length - 1 ? "Finish" : "Next card →") + ' <span class="muted">(D)</span>';
   $("speaker-name").textContent = speaker;
   renderList();
 }
@@ -291,11 +291,14 @@ function showVerdict(t, result) {
     ? `<p class="different">Speech recognition heard “${esc(result.heard)}”. If the word was wrong, please record again.</p>` : "";
   $("verdict").innerHTML = `<table>${rows}</table>${otherWord}
     <p class="muted" style="margin-bottom:0">The app can be wrong; that is what we are testing.
-    No need to repeat the card for a better result. Press <b>Next card</b>.</p>`;
+    No need to repeat the card for a better result. Press <b>Next card</b> or <b>D</b>.</p>`;
   $("verdict").hidden = false;
 }
 
-$("prev").addEventListener("click", () => { if (!busy && index > 0) { index--; show(); } });
+$("prev").addEventListener("click", () => {
+  if (busy || HanziRecorder.isRecording() || index === 0) return;
+  index--; show();
+});
 $("next").addEventListener("click", () => {
   if (busy || HanziRecorder.isRecording()) return;
   if (index < tasks.length - 1) { index++; show(); return; }
@@ -312,12 +315,16 @@ function finish() {
 }
 $("back").addEventListener("click", () => { $("finished").hidden = true; $("cardview").hidden = false; show(); });
 
-// Space bar starts and stops recording (not while typing in a field).
+// Keys on a card: space = record / stop, D = next card, S = previous card
+// (not while typing in a field, and not with Ctrl/Alt, e.g. Ctrl+S).
+const KEYS = { Space: toggleRecording, KeyD: () => $("next").click(), KeyS: () => $("prev").click() };
 document.addEventListener("keydown", (e) => {
-  if (e.code !== "Space" || $("cardview").hidden || e.target.tagName === "INPUT") return;
+  const action = KEYS[e.code];
+  if (!action || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+  if ($("cardview").hidden || e.target.tagName === "INPUT") return;
   e.preventDefault();
   if (e.target.tagName === "BUTTON") e.target.blur();  // or the button would also fire
-  toggleRecording();
+  action();
 });
 </script>
 </body>
