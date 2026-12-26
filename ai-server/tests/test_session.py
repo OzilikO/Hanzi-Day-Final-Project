@@ -84,6 +84,22 @@ def test_session_lists_cards_and_recorded_ones(tmp_path):
     assert other["recorded"] == {}
 
 
+def test_session_lists_saved_speakers(tmp_path):
+    client = make_client(FakeAssessor("pingguo_correct"), tmp_path)
+    assert client.get("/api/session").get_json()["speakers"] == []
+    post_card(client, "b-pingguo", "苹果", "pingguo_correct", speaker="Ozan")
+    post_card(client, "b-pingguo", "苹果", "pingguo_correct", speaker="Ozan")  # again
+    post_card(client, "e-pingguo", "苹果", "pingguo_correct", speaker="Ozan")
+    post_card(client, "b-pingguo", "苹果", "pingguo_correct", speaker="Teacher")
+    post_audio(client, "苹果", recording("pingguo_correct"), save="1")  # demo page
+    body = client.get("/api/session").get_json()  # no speaker chosen yet
+    assert body["speakers"] == [
+        {"name": "Ozan", "recorded": 2},
+        {"name": "Teacher", "recorded": 1},
+    ]
+    assert body["recorded"] == {}
+
+
 def test_card_sets_the_label_and_meta(tmp_path):
     client = make_client(FakeAssessor("pingguo_guo_tone1"), tmp_path)
     post_card(client, "c-pingguo-21", "苹果", "pingguo_guo_tone1", "  Li   Laoshi ")

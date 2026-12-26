@@ -342,16 +342,23 @@ def create_app(
     def session_cards():
         speaker = clean_speaker(request.args.get("speaker"))
         recorded = {}  # card id -> folder of the speaker's latest take
-        if speaker:
-            for attempt in load_attempts(recordings_dir):
-                card = attempt.meta.get("task")
-                if card and attempt.meta.get("speaker") == speaker:
-                    recorded[card] = attempt.folder.name
+        cards_by_speaker = {}  # every speaker -> the cards they recorded
+        for attempt in load_attempts(recordings_dir):
+            card, name = attempt.meta.get("task"), attempt.meta.get("speaker")
+            if not card or card not in tasks_by_id or not name:
+                continue
+            cards_by_speaker.setdefault(name, set()).add(card)
+            if name == speaker:
+                recorded[card] = attempt.folder.name
         return jsonify(
             {
                 "speaker": speaker,
                 "tasks": [task.to_json() for task in tasks],
                 "recorded": recorded,
+                "speakers": [
+                    {"name": name, "recorded": len(cards)}
+                    for name, cards in sorted(cards_by_speaker.items())
+                ],
             }
         )
 

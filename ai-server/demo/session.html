@@ -60,6 +60,10 @@
   #list li.current { font-weight: 700; }
   #list .tick { color: var(--good); }
   a { color: inherit; }
+  #saved-speakers { margin-top: 16px; }
+  #saved-speakers .row { margin-top: 6px; }
+  .speaker-chip { padding: 6px 14px; }
+  .speaker-chip.selected { border-color: var(--accent); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -87,6 +91,10 @@
       <label>Your name <input id="speaker" type="text" value="Teacher" maxlength="40"></label>
       <button id="start" class="primary">Start</button>
       <span id="intro-status" class="muted"></span>
+    </div>
+    <div id="saved-speakers" hidden>
+      <span class="muted">Saved recordings (click a name to continue as that person):</span>
+      <div class="row" id="speaker-list"></div>
     </div>
   </section>
 
@@ -133,7 +141,7 @@
 const $ = (id) => document.getElementById(id);
 const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const TONES = { 1: "tone 1", 2: "tone 2", 3: "tone 3", 4: "tone 4", 5: "light tone" };
-let tasks = [], recorded = {}, index = 0, speaker = "", busy = false;
+let tasks = [], recorded = {}, speakers = [], index = 0, speaker = "", busy = false;
 
 try { $("speaker").value = localStorage.getItem("hanziday-speaker") || "Teacher"; } catch (e) {}
 showIntroStatus();
@@ -143,7 +151,7 @@ async function load() {
   speaker = $("speaker").value.trim() || "Teacher";
   const response = await fetch(`/api/session?speaker=${encodeURIComponent(speaker)}`);
   const body = await response.json();
-  tasks = body.tasks; recorded = body.recorded; speaker = body.speaker;
+  tasks = body.tasks; recorded = body.recorded; speaker = body.speaker; speakers = body.speakers;
 }
 
 async function showIntroStatus() {
@@ -151,7 +159,21 @@ async function showIntroStatus() {
   const done = tasks.filter((t) => recorded[t.id]).length;
   $("intro-status").textContent = done ? `${done} of ${tasks.length} already recorded by ${speaker}` : "";
   $("start").textContent = done ? "Continue" : "Start";
+  renderSpeakers();
 }
+
+function renderSpeakers() {
+  $("saved-speakers").hidden = speakers.length === 0;
+  $("speaker-list").innerHTML = speakers.map((s, i) =>
+    `<button class="speaker-chip${s.name === speaker ? " selected" : ""}" data-i="${i}">` +
+    `${esc(s.name)} · ${s.recorded} of ${tasks.length}</button>`).join("");
+}
+$("speaker-list").addEventListener("click", (e) => {
+  const chip = e.target.closest(".speaker-chip");
+  if (!chip) return;
+  $("speaker").value = speakers[Number(chip.dataset.i)].name;
+  showIntroStatus();
+});
 
 $("start").addEventListener("click", async () => {
   await load();
