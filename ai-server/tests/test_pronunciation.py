@@ -305,8 +305,8 @@ class FakeAssessor:
             raise self.fail
         return assessment(self.name)
 
-    def speak(self, text):
-        self.calls.append(text)
+    def speak(self, text, phonemes=None):
+        self.calls.append(f"{text} [{phonemes}]" if phonemes else text)
         return recording("pingguo_correct")
 
 

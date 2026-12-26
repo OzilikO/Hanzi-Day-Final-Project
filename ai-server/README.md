@@ -20,9 +20,11 @@ local network (`http://192.168.x.x:5000`), like Backend server 1 of Mini Project
 | `GET` | `/api/models` | The loaded recognition models |
 | `POST` | `/api/recognize` | Photo in the multipart field `image` → up to 3 Chinese words |
 | `POST` | `/api/pronunciation` | Recording in the multipart field `audio` + the word in `word` → score and feedback |
-| `GET` | `/api/speak?word=苹果` | A native voice saying the word (WAV), for the "listen" button |
+| `GET` | `/api/speak?word=苹果` | A native voice saying the word (WAV), for the "listen" button; `&tones=21` says it with those tones (a deliberate mistake) |
 | `GET` | `/api/word?word=老师` | Pinyin and the tones to say (after tone sandhi) |
 | `GET` | `/demo` | A web page to try the pronunciation check from the browser |
+| `GET` | `/session` | Recording session: 50 cards a native speaker reads to build a test set |
+| `GET` | `/api/session?speaker=Teacher` | The session cards and which ones this speaker already recorded |
 
 Choose a model with `?model=efficientdet_lite2`; without it the default model is used.
 
@@ -149,7 +151,26 @@ recordings.
 grades every saved attempt again with the current code (Azure is not called)
 and prints how often the tone that was said is recognised, how often correct
 syllables pass, and how often deliberate mistakes fail. Run it before and
-after a change to the tone check to compare.
+after a change to the tone check to compare. Recordings from the session page
+(below) are also split by section, by syllable boundary ("gap" / "no gap")
+and by speaker.
+
+### Recording session (test set from a native speaker)
+
+<http://localhost:5000/session> is made for a Chinese teacher who records a
+test set: 50 cards in five sections (single syllables, two syllables, tone
+mistakes on purpose, tone changes and light tones, faster speech). Every card
+shows the characters, the English meaning, the pinyin to say (the wrong
+syllable in red on mistake cards) and buttons to hear the correct version and
+the mistake. After each recording the page shows, per syllable, the tone on
+the card and the tone the app heard, with a reminder that the app can be
+wrong and that a card should only be recorded again for noise or the wrong
+word. A new take replaces the earlier one (it is marked `discarded` in
+`meta.json`, not deleted).
+
+The cards live in `pronunciation/session_tasks.json`; the card sends its id
+(`task`) and the speaker's name (`speaker`) to `/api/pronunciation`, so the
+tones said come from the card and nobody types tone numbers.
 
 ### Demo page
 
@@ -239,6 +260,8 @@ evaluate_recordings.py      measures the tone check on saved attempts
 download_models.py          downloads the models into models/
 run.ps1                     starts the server on Windows
 demo/pronunciation.html     browser page to try the pronunciation check
+demo/session.html           recording session page (50 cards, test set)
+demo/recorder.js            microphone -> 16 kHz WAV, shared by both pages
 pronunciation/
   syllables.py              pinyin, tones and tone sandhi of a word
   pitch.py                  voice pitch with Praat, semitones
@@ -247,6 +270,8 @@ pronunciation/
   audio.py                  reads the upload, makes 16 kHz WAV for Azure
   grader.py                 combines Azure and the tone check into the result
   attempts.py               saving and loading practice attempts (test set)
+  session.py                the cards of the recording session
+  session_tasks.json        the 50 cards (words, tones to say, sections)
 recognition/
   base.py                   Recognizer interface, Detection, Box
   mediapipe_detector.py     MediaPipe Object Detector

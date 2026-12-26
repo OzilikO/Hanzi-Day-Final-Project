@@ -72,11 +72,18 @@ class AzureAssessor:
         )
         return json.loads(answer)
 
-    def speak(self, text: str) -> bytes:
-        """A native voice saying `text`, as 16 kHz mono WAV (the "listen" button)."""
+    def speak(self, text: str, phonemes: str | None = None) -> bytes:
+        """A native voice saying `text`, as 16 kHz mono WAV (the "listen" button).
+
+        `phonemes` sets the tones, e.g. "lao 3 shi 4" to hear a wrong tone."""
+        inner = escape(text)
+        if phonemes:
+            inner = (
+                f'<phoneme alphabet="sapi" ph="{escape(phonemes)}">{inner}</phoneme>'
+            )
         ssml = (
             '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" '
-            f'xml:lang="zh-CN"><voice name="{VOICE}">{escape(text)}</voice></speak>'
+            f'xml:lang="zh-CN"><voice name="{VOICE}">{inner}</voice></speak>'
         )
         return self._post(
             TTS_URL.format(region=self.region),

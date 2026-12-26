@@ -13,7 +13,10 @@ local IP address (http://192.168.x.x:5000):
                              the attempt in recordings/ for testing
     GET  /api/word?word=老师 -> pinyin and the tones to say (after tone sandhi)
     GET  /api/speak?word=苹果 -> a native voice saying the word (WAV)
+                             optional: tones=21 -> said with those tones
     GET  /demo            -> a web page to try the pronunciation check
+    GET  /session         -> guided recording session (50 cards) for a test set
+    GET  /api/session?speaker=Teacher -> the cards and which are recorded
 
 Run it with:  python app.py   (or .\\run.ps1)
 """
@@ -26,10 +29,16 @@ from pathlib import Path
 from flask import Flask, Response, jsonify, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 
-from pronunciation.attempts import parse_said, save_attempt
+from pronunciation.attempts import (
+    discard_takes,
+    load_attempts,
+    parse_said,
+    save_attempt,
+)
 from pronunciation.audio import BadAudio, load_audio, to_wav
 from pronunciation.azure import AzureAssessor, AzureError
 from pronunciation.grader import NoSpeech, grade
+from pronunciation.session import Task, load_tasks, sapi_phonemes
 from pronunciation.syllables import syllables_for
 from recognition.base import Recognizer
 from recognition.images import BadImage, load_image
@@ -51,6 +60,11 @@ logging.basicConfig(
     level=logging.INFO, format="[%(asctime)s] %(levelname)s %(name)s: %(message)s"
 )
 logger = logging.getLogger("hanziday-ai")
+
+
+def clean_speaker(text: str | None) -> str:
+    """The speaker's name as typed on the session page, tidied and short."""
+    return " ".join((text or "").split())[:40]
 
 
 def project_version() -> str:
@@ -82,6 +96,7 @@ def create_app(
     default_model: str | None = None,
     assessor: AzureAssessor | None | object = FROM_ENV,
     recordings_dir: Path = RECORDINGS_DIR,
+    tasks: list[Task] | None = None,
 ) -> Flask:
     recognizers = recognizers if recognizers is not None else load_recognizers()
     vocabulary = vocabulary or Vocabulary.load()
@@ -93,6 +108,8 @@ def create_app(
     if assessor is None:
         logger.warning("No SPEECH_KEY in .env: the pronunciation check is off")
     spoken: dict[str, bytes] = {}  # /api/speak answers, kept to save Azure calls
+    tasks = tasks if tasks is not None else load_tasks()
+    tasks_by_id = {task.id: task for task in tasks}
 
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
@@ -193,6 +210,16 @@ def create_app(
             said = parse_said(request.form.get("said"), len(syllables))
         except ValueError as exception:
             return error(str(exception), 400)
+        speaker = clean_speaker(request.form.get("speaker"))
+        task = None
+        if request.form.get("task"):  # a card of the recording session
+            task = tasks_by_id.get(request.form["task"])
+            if task is None:
+                return error(f"Unknown session card '{request.form['task']}'.", 400)
+            if task.word != word:
+                return error("The word does not match the session card.", 400)
+            said, save = task.said, True  # the card says what was said
+            speaker = speaker or "unknown"
         if assessor is None:
             return no_azure()
         upload = request.files.get("audio")
@@ -232,6 +259,15 @@ def create_app(
             "tones": round(analysis_ms, 1),
         }
         if save:
+            extra = {"speaker": speaker} if speaker else {}
+            if task:
+                discard_takes(recordings_dir, speaker, task.id)  # only the last take
+                extra |= {
+                    "task": task.id,
+                    "section": task.section,
+                    "speed": task.speed,
+                    "boundary": task.boundary,
+                }
             result["saved"] = save_attempt(
                 recordings_dir,
                 word,
@@ -240,6 +276,7 @@ def create_app(
                 result,
                 said or [s.surface_tone for s in syllables],
                 request.form.get("note", ""),
+                extra,
             )
             logger.info("saved attempt %s", result["saved"])
         return jsonify(result)
@@ -270,18 +307,53 @@ def create_app(
         if problem:
             return problem
         word = "".join(s.han for s in syllables)
+        try:  # optional tones, e.g. tones=34 to hear a deliberate mistake
+            tones = parse_said(request.args.get("tones"), len(syllables))
+        except ValueError as exception:
+            return error(str(exception), 400)
         if assessor is None:
             return no_azure()
-        if word not in spoken:
+        key = f"{word}:{''.join(map(str, tones))}" if tones else word
+        if key not in spoken:
             try:
-                spoken[word] = assessor.speak(word)
+                if tones:
+                    spoken[key] = assessor.speak(word, sapi_phonemes(word, tones))
+                else:
+                    spoken[key] = assessor.speak(word)
             except AzureError as exception:
                 return error(str(exception), 502)
-        return Response(spoken[word], mimetype="audio/wav")
+        return Response(spoken[key], mimetype="audio/wav")
 
     @app.get("/demo")
     def demo():
         return send_from_directory(DEMO_DIR, "pronunciation.html")
+
+    @app.get("/demo/<name>")
+    def demo_file(name):
+        if name not in ("recorder.js",):  # only the shared script, nothing else
+            return error("Not found.", 404)
+        return send_from_directory(DEMO_DIR, name, mimetype="text/javascript")
+
+    @app.get("/session")
+    def session_page():
+        return send_from_directory(DEMO_DIR, "session.html")
+
+    @app.get("/api/session")
+    def session_cards():
+        speaker = clean_speaker(request.args.get("speaker"))
+        recorded = {}  # card id -> folder of the speaker's latest take
+        if speaker:
+            for attempt in load_attempts(recordings_dir):
+                card = attempt.meta.get("task")
+                if card and attempt.meta.get("speaker") == speaker:
+                    recorded[card] = attempt.folder.name
+        return jsonify(
+            {
+                "speaker": speaker,
+                "tasks": [task.to_json() for task in tasks],
+                "recorded": recorded,
+            }
+        )
 
     return app
 

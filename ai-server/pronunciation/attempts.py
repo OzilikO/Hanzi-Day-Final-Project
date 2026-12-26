@@ -13,6 +13,10 @@ kept in its own folder:
 said with a 4th tone on purpose. It is the ground truth for measuring the tone
 check (evaluate_recordings.py). Empty means "the correct tones".
 
+Attempts from the recording session (/session) also keep the card ("task"),
+the speaker's name, the card's section and boundary type. Recording the same
+card again marks the earlier take "discarded", so only the last one counts.
+
 Recordings are personal data: the folder is ignored by git.
 """
 
@@ -32,6 +36,7 @@ class Attempt:
     word: str
     said: list[int]  # tones really said, one per syllable (surface tones)
     note: str
+    meta: dict  # everything in meta.json (task, speaker, section, ...)
 
     @property
     def wav(self) -> bytes:
@@ -65,8 +70,10 @@ def save_attempt(
     result: dict,
     said: list[int],
     note: str = "",
+    extra: dict | None = None,
 ) -> str:
-    """Store one attempt; returns the name of its folder."""
+    """Store one attempt; returns the name of its folder. `extra` adds
+    fields to meta.json (the session card, the speaker, ...)."""
     stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
     name, n = f"{stamp}_{word}", 1
     while (folder / name).exists():  # two attempts in the same second
@@ -82,19 +89,41 @@ def save_attempt(
         "said": said,
         "note": note.strip()[:MAX_NOTE],
         "time": datetime.now().isoformat(timespec="seconds"),
+        **(extra or {}),
     }
     _write_json(target / "meta.json", meta)
     return name
 
 
-def load_attempts(folder: Path = DEFAULT_DIR) -> list[Attempt]:
+def load_attempts(
+    folder: Path = DEFAULT_DIR, include_discarded: bool = False
+) -> list[Attempt]:
     attempts = []
     for meta_file in sorted(folder.glob("*/meta.json")):
         meta = json.loads(meta_file.read_text("utf-8"))
+        if meta.get("discarded") and not include_discarded:
+            continue
         attempts.append(
-            Attempt(meta_file.parent, meta["word"], meta["said"], meta.get("note", ""))
+            Attempt(
+                meta_file.parent,
+                meta["word"],
+                meta["said"],
+                meta.get("note", ""),
+                meta,
+            )
         )
     return attempts
+
+
+def discard_takes(folder: Path, speaker: str, task: str) -> int:
+    """Mark the speaker's earlier takes of a session card as discarded."""
+    count = 0
+    for attempt in load_attempts(folder):
+        if (attempt.meta.get("speaker"), attempt.meta.get("task")) == (speaker, task):
+            attempt.meta["discarded"] = True
+            _write_json(attempt.folder / "meta.json", attempt.meta)
+            count += 1
+    return count
 
 
 def _write_json(path: Path, data: dict) -> None:

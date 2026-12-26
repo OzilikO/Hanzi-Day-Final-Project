@@ -97,7 +97,31 @@ low) gets "too flat" / "needs a lower dip" although its shape score is high
 (95-96). Fixing it needs the syllable's height compared with the speaker's
 voice, not only its shape.
 
-## 4. Known issues / next steps
+## 4. Test set from a native speaker (recording session)
+
+To measure the tone check on a real voice, the `/session` page guides my
+Chinese teacher through 50 cards (English only, no typing of tone numbers):
+
+| Section | Cards | What it tests |
+|---|---|---|
+| Single syllables | 8 | the four tones alone, plus 2 deliberate mistakes |
+| Two syllables | 14 | 7 words with a voicing gap between the syllables (老师, 苹果, ...) and 7 without (老妈, 牛奶, ...) |
+| Tone mistakes on purpose | 14 | one syllable said with a wrong tone: does the app fail it? |
+| Tone changes and light tones | 8 | 你好, 不是, 一个 said right and without the tone change; 杯子, 你们 |
+| Faster speech | 6 | the same words faster: more coarticulation |
+
+The "gap" / "no gap" split is there for the boundary problem (section 5):
+without a voicing gap the cut between syllables is harder to find.
+The "mistake" buttons play Azure's voice with forced tones (SSML
+`<phoneme alphabet="sapi" ph="lao 3 shi 4">`), so the teacher hears what is
+asked. After each card the page shows the tone the app heard, with a note
+that the app can be wrong: the teacher should say what is right, not chase a
+score. `evaluate_recordings.py` prints the results per section, per boundary
+type and per speaker.
+
+Results: *(to fill in after the session)*.
+
+## 5. Known issues / next steps
 
 - **Syllable boundaries vs. tones** (seen on 老师 lǎo shī with my own voice):
   the cut between syllables does not always match where the tone changes, so
@@ -106,6 +130,13 @@ voice, not only its shape.
   later: move the cut to the nearest pitch break or voicing gap, or to the
   point where the curve best splits into the two expected tone shapes.
 - Tone 3 after a low-ending tone (see 3b).
+- **Neutral tones from pypinyin**: pypinyin knows the neutral tone only for
+  some words (子, 们 endings). 谢谢 comes out as xiè xiè, and also 妈妈, 东西,
+  朋友 get full tones, so a correct light second syllable can be graded as a
+  wrong tone. Fix later with a small list of neutral-tone words.
+- On my own "guǒ with tone 1" recording, píng (said correctly but rather
+  flat) also fails: a false alarm of the wrong-tone cap. The teacher's
+  recordings will show how often this happens.
 - All thresholds were tuned on Azure's voice and synthetic voices; record
   real learners (and myself with deliberate mistakes) to tune and to measure
   accuracy.

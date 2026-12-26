@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HanziDay recording session</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --ink: #1d1b18; --muted: #6b665e; --line: #e3ded4;
+    --accent: #c8102e; --good: #1f7a45; --warn-bg: #fff6e0; --warn-line: #e6b54a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161513; --card: #211f1c; --ink: #f1eee8; --muted: #a39d93; --line: #38342e;
+      --accent: #ff5a6e; --good: #4cc27e; --warn-bg: #2e2716; --warn-line: #8a6a1f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 17px/1.5 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  button { font: inherit; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+           border-radius: 999px; padding: 8px 18px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  input[type=text] { font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line);
+                     background: var(--bg); color: var(--ink); width: 14em; }
+  .warning { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 12px;
+             padding: 12px 16px; margin: 16px 0; }
+  .muted { color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  ol.steps { padding-left: 1.3em; margin: 8px 0; }
+  .topline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+             color: var(--muted); margin-bottom: 10px; }
+  .han { font-size: 72px; line-height: 1.1; text-align: center; margin-top: 4px; }
+  .english { text-align: center; color: var(--muted); margin-bottom: 18px; }
+  .instruction { text-align: center; margin: 0; font-weight: 600; }
+  .instruction.mistake { color: var(--accent); }
+  .say { text-align: center; font-size: 34px; margin: 4px 0; letter-spacing: .02em; }
+  .say .changed { color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 6px; }
+  .note { text-align: center; color: var(--muted); min-height: 1.5em; margin: 4px 0 16px; }
+  .center { justify-content: center; }
+  #record { font-size: 20px; padding: 12px 34px; margin-top: 14px; }
+  #record.on { animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .6; } }
+  #status { text-align: center; min-height: 1.5em; margin-top: 12px; color: var(--muted); }
+  #status.error { color: var(--accent); }
+  #verdict { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+  #verdict table { width: 100%; border-collapse: collapse; }
+  #verdict td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  .same { color: var(--good); font-weight: 600; }
+  .different { color: var(--accent); font-weight: 600; }
+  .nav { display: flex; justify-content: space-between; margin-top: 14px; }
+  details { margin-top: 22px; }
+  summary { cursor: pointer; color: var(--muted); }
+  #list { columns: 2; column-gap: 24px; padding-left: 1.6em; }
+  #list li { cursor: pointer; break-inside: avoid; }
+  #list li.current { font-weight: 700; }
+  #list .tick { color: var(--good); }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>HanziDay · Recording session</h1>
+
+  <section id="intro" class="card">
+    <p><b>Thank you for helping!</b> This session has 50 short cards. Each card says exactly
+      what to say: sometimes the correct pronunciation, sometimes a <b>tone mistake on purpose</b>.
+      The recordings are used to test and improve the app’s tone check. They are saved only on
+      this computer.</p>
+    <ol class="steps">
+      <li>Read the card. If you like, press ▶ to hear an example.</li>
+      <li>Press <b>Record</b>, say the word once, press <b>Stop</b> (or press the space bar twice).</li>
+      <li>Press <b>Next card</b>.</li>
+    </ol>
+    <div class="warning">
+      <b>About the app’s answer.</b> After each recording the app shows which tones it heard.
+      The app is still being developed and it <b>will sometimes be wrong</b>; finding those cases
+      is the point of this session. Please don’t repeat a card to get a “better” result or a
+      high score. Just say what the card asks, naturally, once. Record again only if something
+      went wrong (noise, a cough, the wrong word).
+    </div>
+    <div class="row">
+      <label>Your name <input id="speaker" type="text" value="Teacher" maxlength="40"></label>
+      <button id="start" class="primary">Start</button>
+      <span id="intro-status" class="muted"></span>
+    </div>
+  </section>
+
+  <section id="cardview" hidden>
+    <div class="topline">
+      <span id="position"></span>
+      <span id="progress"></span>
+    </div>
+    <div class="card">
+      <div class="han" id="han" lang="zh"></div>
+      <div class="english" id="english"></div>
+      <p class="instruction" id="instruction"></p>
+      <p class="say" id="say"></p>
+      <p class="note" id="note"></p>
+      <div class="row center">
+        <button id="listen-correct">▶ Correct version</button>
+        <button id="listen-mistake" hidden>▶ This mistake</button>
+      </div>
+      <div class="row center"><button id="record" class="primary">● Record</button></div>
+      <div id="status"></div>
+      <div id="verdict" hidden></div>
+    </div>
+    <div class="nav">
+      <button id="prev">← Previous</button>
+      <button id="next">Next card →</button>
+    </div>
+    <details>
+      <summary>All cards</summary>
+      <ol id="list"></ol>
+    </details>
+    <p class="muted" style="margin-top:18px">Speaker: <span id="speaker-name"></span> ·
+      <a href="#" id="change-speaker">change</a></p>
+  </section>
+
+  <section id="finished" class="card" hidden>
+    <h2 style="margin-top:0">All cards are recorded. Thank you!</h2>
+    <p>You can close this page. To listen to or redo a card, open the list below a card.</p>
+    <button id="back">Back to the cards</button>
+  </section>
+</main>
+
+<script src="/demo/recorder.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const TONES = { 1: "tone 1", 2: "tone 2", 3: "tone 3", 4: "tone 4", 5: "light tone" };
+let tasks = [], recorded = {}, index = 0, speaker = "", busy = false;
+
+try { $("speaker").value = localStorage.getItem("hanziday-speaker") || "Teacher"; } catch (e) {}
+showIntroStatus();
+$("speaker").addEventListener("change", showIntroStatus);
+
+async function load() {
+  speaker = $("speaker").value.trim() || "Teacher";
+  const response = await fetch(`/api/session?speaker=${encodeURIComponent(speaker)}`);
+  const body = await response.json();
+  tasks = body.tasks; recorded = body.recorded; speaker = body.speaker;
+}
+
+async function showIntroStatus() {
+  await load();
+  const done = tasks.filter((t) => recorded[t.id]).length;
+  $("intro-status").textContent = done ? `${done} of ${tasks.length} already recorded by ${speaker}` : "";
+  $("start").textContent = done ? "Continue" : "Start";
+}
+
+$("start").addEventListener("click", async () => {
+  await load();
+  try { localStorage.setItem("hanziday-speaker", speaker); } catch (e) {}
+  const next = tasks.findIndex((t) => !recorded[t.id]);
+  $("intro").hidden = true;
+  if (next === -1) return finish();
+  index = next;
+  $("cardview").hidden = false;
+  show();
+});
+
+$("change-speaker").addEventListener("click", (e) => {
+  e.preventDefault();
+  $("cardview").hidden = true; $("finished").hidden = true; $("intro").hidden = false;
+  showIntroStatus();
+});
+
+function show() {
+  const t = tasks[index];
+  $("position").textContent = `Card ${index + 1} of ${tasks.length} · ${t.section}`;
+  const done = tasks.filter((x) => recorded[x.id]).length;
+  $("progress").textContent = `${done} recorded`;
+  $("han").textContent = t.word;
+  $("english").textContent = t.english;
+  $("instruction").className = "instruction" + (t.mistake ? " mistake" : "");
+  $("instruction").textContent = t.mistake ? "Say it with a mistake on purpose:"
+    : t.speed === "fast" ? "Say it fast, like in a normal conversation:" : "Say it normally:";
+  const shown = t.mistake ? t.say : t.pinyin;
+  $("say").replaceChildren(...shown.flatMap((p, i) => {
+    const span = document.createElement("span");
+    span.textContent = p;
+    if (t.changed.includes(i)) span.className = "changed";
+    return i ? [document.createTextNode(" "), span] : [span];
+  }));
+  $("note").textContent = t.note;
+  $("listen-mistake").hidden = !t.mistake;
+  $("verdict").hidden = true;
+  setStatus(recorded[t.id] ? "Recorded ✓ (recording again replaces it)" : "");
+  $("record").textContent = recorded[t.id] ? "● Record again" : "● Record";
+  $("prev").disabled = index === 0;
+  $("next").textContent = index === tasks.length - 1 ? "Finish" : "Next card →";
+  $("speaker-name").textContent = speaker;
+  renderList();
+}
+
+function renderList() {
+  $("list").replaceChildren(...tasks.map((t, i) => {
+    const li = document.createElement("li");
+    li.textContent = `${t.word} ${t.mistake ? "(" + t.say.join(" ") + ")" : ""} `;
+    if (recorded[t.id]) {
+      const tick = document.createElement("span");
+      tick.className = "tick"; tick.textContent = "✓ recorded";
+      li.append(tick);
+    }
+    if (i === index) li.className = "current";
+    li.addEventListener("click", () => { if (!busy) { index = i; show(); } });
+    return li;
+  }));
+}
+
+function setStatus(text, isError = false) {
+  $("status").textContent = text;
+  $("status").className = isError ? "error" : "";
+}
+
+async function play(tones) {
+  const t = tasks[index];
+  const query = `word=${encodeURIComponent(t.word)}` + (tones ? `&tones=${tones}` : "");
+  const response = await fetch(`/api/speak?${query}`);
+  if (!response.ok) return setStatus((await response.json()).error, true);
+  new Audio(URL.createObjectURL(await response.blob())).play();
+}
+$("listen-correct").addEventListener("click", () => play(null));
+$("listen-mistake").addEventListener("click", () => play(tasks[index].said.join("")));
+
+async function toggleRecording() {
+  if (busy) return;
+  if (HanziRecorder.isRecording()) {
+    $("record").classList.remove("on");
+    return send(HanziRecorder.stop());
+  }
+  try {
+    await HanziRecorder.start();
+    $("record").textContent = "■ Stop"; $("record").classList.add("on");
+    $("verdict").hidden = true;
+    setStatus("Recording… say the word once, then press Stop.");
+  } catch (e) {
+    setStatus("Could not open the microphone: " + e.message, true);
+  }
+}
+$("record").addEventListener("click", toggleRecording);
+
+async function send(blob) {
+  const t = tasks[index];
+  busy = true;
+  $("record").disabled = true; $("record").textContent = "Checking…";
+  setStatus("Saving and checking…");
+  const form = new FormData();
+  form.append("word", t.word);
+  form.append("task", t.id);
+  form.append("speaker", speaker);
+  form.append("audio", blob, "recording.wav");
+  try {
+    const response = await fetch("/api/pronunciation", { method: "POST", body: form });
+    const body = await response.json();
+    if (!response.ok) {
+      setStatus(body.error + " Please record again.", true);
+    } else {
+      recorded[t.id] = body.saved;
+      setStatus("Saved ✓");
+      showVerdict(t, body);
+      renderList();
+      $("progress").textContent = `${tasks.filter((x) => recorded[x.id]).length} recorded`;
+    }
+  } catch (e) {
+    setStatus("The server did not answer: " + e.message, true);
+  }
+  busy = false;
+  $("record").disabled = false;
+  $("record").textContent = recorded[t.id] ? "● Record again" : "● Record";
+}
+
+function showVerdict(t, result) {
+  const rows = result.syllables.map((s, i) => {
+    const asked = t.said[i];
+    let heard, mark = "";
+    if (asked === 5) heard = "not checked (light tone)";
+    else if (s.closest_tone == null) heard = "could not tell";
+    else {
+      heard = TONES[s.closest_tone];
+      mark = s.closest_tone === asked ? '<span class="same">same</span>' : '<span class="different">different</span>';
+    }
+    return `<tr><td lang="zh">${esc(s.han)}</td><td>card: ${TONES[asked]}</td><td>app heard: ${heard}</td><td>${mark}</td></tr>`;
+  }).join("");
+  const otherWord = result.heard && result.heard.replace(/[。，.,!?！？\s]/g, "") !== t.word
+    ? `<p class="different">Speech recognition heard “${esc(result.heard)}”. If the word was wrong, please record again.</p>` : "";
+  $("verdict").innerHTML = `<table>${rows}</table>${otherWord}
+    <p class="muted" style="margin-bottom:0">The app can be wrong; that is what we are testing.
+    No need to repeat the card for a better result. Press <b>Next card</b>.</p>`;
+  $("verdict").hidden = false;
+}
+
+$("prev").addEventListener("click", () => { if (!busy && index > 0) { index--; show(); } });
+$("next").addEventListener("click", () => {
+  if (busy || HanziRecorder.isRecording()) return;
+  if (index < tasks.length - 1) { index++; show(); return; }
+  finish();
+});
+
+function finish() {
+  const missing = tasks.findIndex((t) => !recorded[t.id]);
+  if (missing !== -1) {
+    index = missing; $("cardview").hidden = false; show();
+    return setStatus(`Card ${missing + 1} is not recorded yet.`, true);
+  }
+  $("cardview").hidden = true; $("finished").hidden = false;
+}
+$("back").addEventListener("click", () => { $("finished").hidden = true; $("cardview").hidden = false; show(); });
+
+// Space bar starts and stops recording (not while typing in a field).
+document.addEventListener("keydown", (e) => {
+  if (e.code !== "Space" || $("cardview").hidden || e.target.tagName === "INPUT") return;
+  e.preventDefault();
+  if (e.target.tagName === "BUTTON") e.target.blur();  // or the button would also fire
+  toggleRecording();
+});
+</script>
+</body>
+</html>

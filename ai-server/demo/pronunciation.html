@@ -88,6 +88,7 @@
       <button class="chip">您好</button><button class="chip">杯子</button><button class="chip">老师</button>
       <button class="chip">谢谢</button><button class="chip">不是</button>
       <span class="hint">or type any Chinese characters (not pinyin)</span>
+      <a class="hint" href="/session" style="margin-left:auto">Recording session for a test set →</a>
     </div>
     <div id="spoken"></div>
     <details class="testing" id="testing">
@@ -110,10 +111,9 @@
   <section id="result"></section>
 </main>
 
+<script src="/demo/recorder.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
-const RATE = 16000;
-let recorder = null;
 
 function say(text, isError = false) {
   $("message").textContent = text;
@@ -157,64 +157,18 @@ $("upload").addEventListener("change", (event) => {
 });
 
 $("record").addEventListener("click", async () => {
-  if (recorder) return stop();
-  if (!navigator.mediaDevices) {
-    return say("The microphone only works on http://localhost. Upload a file instead.", true);
+  if (HanziRecorder.isRecording()) {
+    $("record").textContent = "● Record"; $("record").classList.remove("on");
+    return send(HanziRecorder.stop(), "recording.wav");
   }
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const context = new AudioContext();
-    const source = context.createMediaStreamSource(stream);
-    const node = context.createScriptProcessor(4096, 1, 1);
-    const chunks = [];
-    node.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-    source.connect(node); node.connect(context.destination);
-    recorder = { stream, context, node, chunks };
+    await HanziRecorder.start();
     $("record").textContent = "■ Stop"; $("record").classList.add("on");
     say("Recording… say the word, then click Stop.");
   } catch (e) {
-    say("Could not open the microphone: " + e.message, true);
+    say("Could not open the microphone: " + e.message + " Upload a file instead.", true);
   }
 });
-
-function stop() {
-  const { stream, context, node, chunks } = recorder;
-  recorder = null;
-  node.disconnect(); stream.getTracks().forEach((t) => t.stop());
-  $("record").textContent = "● Record"; $("record").classList.remove("on");
-  const samples = downsample(concat(chunks), context.sampleRate, RATE);
-  context.close();
-  send(new Blob([wav(samples, RATE)], { type: "audio/wav" }), "recording.wav");
-}
-
-function concat(chunks) {
-  const out = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
-  let i = 0; for (const c of chunks) { out.set(c, i); i += c.length; }
-  return out;
-}
-
-function downsample(samples, from, to) {
-  if (from === to) return samples;
-  const ratio = from / to, out = new Float32Array(Math.floor(samples.length / ratio));
-  for (let i = 0; i < out.length; i++) {   // average each block: a simple low-pass
-    const a = Math.floor(i * ratio), b = Math.floor((i + 1) * ratio);
-    let sum = 0; for (let k = a; k < b; k++) sum += samples[k];
-    out[i] = sum / (b - a);
-  }
-  return out;
-}
-
-function wav(samples, rate) {
-  const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
-  const text = (o, s) => [...s].forEach((c, i) => view.setUint8(o + i, c.charCodeAt(0)));
-  text(0, "RIFF"); view.setUint32(4, 36 + samples.length * 2, true); text(8, "WAVE");
-  text(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true); view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);
-  view.setUint16(32, 2, true); view.setUint16(34, 16, true);
-  text(36, "data"); view.setUint32(40, samples.length * 2, true);
-  samples.forEach((s, i) => view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32767, true));
-  return view.buffer;
-}
 
 async function send(blob, name) {
   say("Checking…");
