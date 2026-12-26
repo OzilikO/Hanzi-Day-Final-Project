@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.3.0...v0.4.0) (2026-12-26)
+
+### Features
+
+* list saved speakers on the session start screen ([e78083e](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/e78083ea3605d9b317d830fde135079b85b06ed0))
+
 ## [0.3.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.2.0...v0.3.0) (2026-12-26)
 
 ### Features
