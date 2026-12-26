@@ -20,6 +20,25 @@ direction or wrong place), compared with open stroke data for each character.
 
 Results and experiments for the final report: [`docs/report-notes.md`](docs/report-notes.md).
 
+## Versions
+
+Semantic versioning with semantic-release, as in Week 11
+(`release.config.js`, `.github/workflows/ci_version.yaml`). Every push to
+`main` reads the new commit messages and, if needed, makes a release: it
+updates [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md), tags it and
+creates a GitHub Release. The AI server shows the version on `GET /`.
+
+| Commit message | Release |
+|---|---|
+| `fix: ...` | patch: 0.1.0 → 0.1.1 |
+| `feat: ...` | minor: 0.1.0 → 0.2.0 |
+| `ci:`, `docs:`, `test:`, `chore:`, `refactor:` | no release |
+| `BREAKING CHANGE: ...` | major: only once, for 1.0.0 when the project is finished |
+
+The project started at `v0.0.0` (a tag on the first commit), so it stays at
+0.x while in development. After a push, run `git pull` before the next one:
+the release adds its own commit to `main`.
+
 ## Code checks
 
 Each part has its own GitHub Actions workflow in `.github/workflows/`, which

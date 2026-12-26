@@ -1,6 +1,7 @@
 """API tests with a fake model, so they need neither MediaPipe nor model files."""
 
 import io
+import re
 
 import pytest
 from PIL import Image
@@ -58,6 +59,7 @@ def client(table_scene):
 def test_service_info(client):
     body = client.get("/").get_json()
     assert body["service"] == "hanziday-ai"
+    assert re.fullmatch(r"\d+\.\d+\.\d+", body["version"])  # from VERSION
     assert body["default_model"] == "fake"
     assert body["models"] == ["fake", "other"]
     assert body["words"] == 80

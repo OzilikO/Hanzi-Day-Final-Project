@@ -41,6 +41,8 @@ MAX_GUESSES = 3  # the best guess plus two "other guesses", like the app design
 MAX_WORD_LENGTH = 8  # characters; the app practises words and short phrases
 FROM_ENV = object()  # create_app default: read the Azure key from .env
 DEMO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo")
+# The project version, written by semantic-release (see release.config.js).
+VERSION_FILE = Path(DEMO_DIR).parent.parent / "VERSION"
 RECORDINGS_DIR = Path(
     os.environ.get("RECORDINGS_DIR", Path(DEMO_DIR).parent / "recordings")
 )
@@ -49,6 +51,13 @@ logging.basicConfig(
     level=logging.INFO, format="[%(asctime)s] %(levelname)s %(name)s: %(message)s"
 )
 logger = logging.getLogger("hanziday-ai")
+
+
+def project_version() -> str:
+    try:
+        return VERSION_FILE.read_text(encoding="utf-8").strip()
+    except OSError:  # e.g. only ai-server/ was copied somewhere
+        return "unknown"
 
 
 def load_recognizers() -> dict[str, Recognizer]:
@@ -101,6 +110,7 @@ def create_app(
         return jsonify(
             {
                 "service": "hanziday-ai",
+                "version": project_version(),
                 "default_model": default_model,
                 "models": list(recognizers),
                 "words": len(vocabulary.words),

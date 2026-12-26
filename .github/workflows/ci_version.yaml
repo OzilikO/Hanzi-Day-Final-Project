@@ -1,0 +1,68 @@
+# Semantic versioning pipeline (same as In-class exercise Week 11, Task 1).
+# On every push to main (a merged pull request is also a push to main),
+# semantic-release reads the new commit messages, decides the next version,
+# updates CHANGELOG.md + VERSION, commits them back, tags and releases.
+# One version for the whole project (all parts of the monorepo), so this
+# workflow has no "paths" filter.
+name: CI Semantic Versioning
+
+on:
+  push:
+    branches: [main]   # runs ONLY for main (direct pushes and PR merges)
+
+# The token needs write access to push the release commit and tag,
+# create the GitHub Release, and comment on released PRs/issues.
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+# Never run two releases at the same time (they would race for the tag).
+concurrency:
+  group: semantic-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      # Full git history + tags are needed to find the last release tag
+      # and all commits since then. persist-credentials: false makes git use
+      # the token below (not the checkout token) when pushing the release.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Node.js environment -> runs semantic-release (a Node tool).
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # Python environment -> runs publish/bump_version.py in the prepare step.
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # semantic-release + the plugins used in release.config.js.
+      # conventional-changelog-conventionalcommits@8 = the "conventionalcommits"
+      # preset; major 8 matches the changelog writer bundled with semantic-release.
+      - name: Install semantic-release and plugins
+        run: >
+          npm install --no-save
+          semantic-release
+          @semantic-release/changelog
+          @semantic-release/exec
+          @semantic-release/git
+          conventional-changelog-conventionalcommits@8
+
+      # Run the release. Uses the GH_TOKEN secret (Personal Access Token, as in
+      # Week 11) when the repository has one, else the workflow's own token.
+      - name: Run semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
+        run: npx semantic-release
