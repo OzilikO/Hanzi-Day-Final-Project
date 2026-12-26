@@ -183,6 +183,37 @@ def test_wrong_tone_is_caught_although_azure_scores_it_high():
     assert result["overall_score"] < 70
 
 
+def test_ni_hao_with_joined_syllables():
+    """Azure joined 你好 into one "syllable"; its phonemes are still separate."""
+    answer = assessment("nihao_correct")
+    syllables = answer["NBest"][0]["Words"][0]["Syllables"]
+    assert [s["Grapheme"] for s in syllables] == ["你好"]
+    result = graded("nihao_correct", "你好")
+    ni, hao = result["syllables"]
+    assert (ni["target_tone"], ni["surface_tone"], ni["closest_tone"]) == (3, 2, 2)
+    assert hao["closest_tone"] == 3
+    assert result["status"] == "good"
+
+
+def test_neutral_tone_recording():
+    result = graded("beizi_correct", "杯子")
+    bei, zi = result["syllables"]
+    assert (bei["closest_tone"], bei["status"]) == (1, "good")
+    assert (zi["surface_tone"], zi["tone_score"]) == (5, None)
+
+
+def test_word_time_is_shared_when_azure_gives_no_syllables():
+    answer = _azure_answer("苹果")
+    word = answer["NBest"][0]["Words"][0]
+    del word["Syllables"]
+    word.update(Offset=1_000_000, Duration=4_000_000, AccuracyScore=80.0)
+    found = azure_syllables(answer)
+    assert [(f["han"], f["offset"], f["duration"]) for f in found] == [
+        ("苹", 1_000_000, 2_000_000),
+        ("果", 3_000_000, 2_000_000),
+    ]
+
+
 def test_tone_4_instead_of_tone_3():
     result = graded("hao_tone4", "好")
     assert result["azure"]["pronunciation"] > 90

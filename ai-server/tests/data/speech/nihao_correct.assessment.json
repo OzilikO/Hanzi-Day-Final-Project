@@ -1,0 +1,53 @@
+{
+ "RecognitionStatus": "Success",
+ "Offset": 500000,
+ "Duration": 7300000,
+ "DisplayText": "你好。",
+ "SNR": 57.230587,
+ "NBest": [
+  {
+   "Confidence": 0.89533794,
+   "Lexical": "你好",
+   "ITN": "你好",
+   "MaskedITN": "你好",
+   "Display": "你好。",
+   "AccuracyScore": 96.0,
+   "FluencyScore": 100.0,
+   "CompletenessScore": 100.0,
+   "PronScore": 97.6,
+   "Words": [
+    {
+     "Word": "你好",
+     "Offset": 500000,
+     "Duration": 7300000,
+     "Confidence": 0.0,
+     "AccuracyScore": 96.0,
+     "ErrorType": "None",
+     "Syllables": [
+      {
+       "Syllable": "",
+       "Grapheme": "你好",
+       "Offset": 500000,
+       "Duration": 7300000,
+       "AccuracyScore": 92.0
+      }
+     ],
+     "Phonemes": [
+      {
+       "Phoneme": "ni 3",
+       "Offset": 500000,
+       "Duration": 2500000,
+       "AccuracyScore": 90.0
+      },
+      {
+       "Phoneme": "hao 3",
+       "Offset": 3100000,
+       "Duration": 4700000,
+       "AccuracyScore": 93.0
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

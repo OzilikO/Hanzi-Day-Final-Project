@@ -95,10 +95,14 @@ two signals:
    each curve with the ideal shape of each tone (`tones.py`). The closest shape
    gives `closest_tone` and the probabilities; a few measurements (how far it
    rises, falls or dips) explain what went wrong.
+   Near the end of a syllable the voice already moves towards the next tone
+   (bēi bends down before the light zi of 杯子), so in every syllable but the
+   last, the last 15% counts only a fifth as much.
 3. `grader.py` combines them: `score = 0.4 × Azure syllable score + 0.6 × tone
    score`, capped by the Azure score when the sounds themselves were wrong.
 
-`syllables.py` finds the pinyin (pypinyin) and the spoken tones: 3 + 3 → 2 + 3,
+Any Chinese word or short phrase (up to 8 characters) can be checked; there
+is no fixed word list. `syllables.py` finds the pinyin (pypinyin) and the spoken tones: 3 + 3 → 2 + 3,
 不 before a 4th tone, 一 before other tones. Neutral tones (子 in 杯子) are
 graded on the sounds only.
 

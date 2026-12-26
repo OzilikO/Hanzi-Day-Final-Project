@@ -164,3 +164,34 @@ def test_first_tone_drifting_down():
 def test_second_tone_that_does_not_rise_enough():
     result = grade(np.linspace(-1, 1, 20), 2)
     assert result.issue == "tone 2 didn't rise enough."
+
+
+def _with_tail(body, tail_change):
+    """A curve that follows `body`, then bends by `tail_change` semitones in
+    its last 15%, as the voice does when it gets ready for the next syllable."""
+    t = np.linspace(0, 1, 100)
+    tail = np.clip((t - 0.85) / 0.15, 0, 1) * tail_change
+    return np.interp(t, np.linspace(0, 1, len(body)), body) + tail
+
+
+@pytest.mark.parametrize(
+    ("tone", "body", "tail_change"),
+    [
+        (1, TEMPLATES[1], -4.0),  # bēi bending down before the light zi (杯子)
+        (2, TEMPLATES[2], -3.0),  # rising, then dropping towards a 4th tone
+        (4, TEMPLATES[4], 3.0),  # falling, then turning up towards a 1st tone
+    ],
+)
+def test_end_moving_to_the_next_syllable_is_forgiven(tone, body, tail_change):
+    curve = _with_tail(body, tail_change)
+    inside = grade(curve, tone, final=False)
+    assert inside.closest_tone == tone
+    assert inside.issue is None
+    assert inside.score >= 70
+
+
+def test_end_of_the_last_syllable_still_counts():
+    """The last syllable has no next tone to prepare for."""
+    curve = _with_tail(TEMPLATES[1], -4.0)
+    assert grade(curve, 1, final=False).issue is None
+    assert "drifted down" in grade(curve, 1, final=True).issue

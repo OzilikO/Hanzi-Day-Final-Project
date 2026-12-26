@@ -15,7 +15,7 @@ word, overall_score and one entry per syllable (status good / warn / fail).
 import numpy as np
 
 from .pitch import median_smooth, to_semitones, track_pitch
-from .syllables import NEUTRAL, Syllable, syllables_for
+from .syllables import NEUTRAL, Syllable, is_han, syllables_for
 from .tones import judge_tone
 
 SEGMENT_WEIGHT, TONE_WEIGHT = 0.4, 0.6
@@ -34,7 +34,7 @@ def status_for(score: float) -> str:
 
 
 def azure_syllables(assessment: dict) -> list[dict]:
-    """Azure's syllables in order: character, time and accuracy.
+    """One entry per character Azure heard: character, time and accuracy.
 
     Extra words the user said (ErrorType "Insertion") are left out; words they
     skipped ("Omission") are kept with no time, so they can be reported."""
@@ -45,13 +45,11 @@ def azure_syllables(assessment: dict) -> list[dict]:
         error = word.get("ErrorType", "None")
         if error == "Insertion":
             continue
-        parts = word.get("Syllables") or word.get("Phonemes") or []
-        if not parts:  # e.g. an omitted word: one entry per character
-            parts = [{"Grapheme": char} for char in word.get("Word", "")]
-        for part in parts:
+        chars = [c for c in word.get("Word", "") if is_han(c)]
+        for han, part in zip(chars, _per_character(word, len(chars)), strict=True):
             found.append(
                 {
-                    "han": part.get("Grapheme", ""),
+                    "han": han,
                     "offset": part.get("Offset"),
                     "duration": part.get("Duration"),
                     "accuracy": float(part.get("AccuracyScore", 0.0)),
@@ -61,13 +59,38 @@ def azure_syllables(assessment: dict) -> list[dict]:
     return found
 
 
+def _per_character(word: dict, count: int) -> list[dict]:
+    """Azure's timing for each character of one word.
+
+    For Mandarin every "phoneme" is one syllable with its tone ("hao 3"), so
+    the phonemes are used. The "Syllables" list can join characters: for 你好
+    it had one entry "你好", because of the 3 + 3 tone change."""
+    for key in ("Phonemes", "Syllables"):
+        parts = word.get(key) or []
+        if len(parts) == count:
+            return parts
+    # Unknown layout: share the word's time equally between its characters.
+    if word.get("Offset") is None or not count:
+        return [{} for _ in range(count)]
+    step = word["Duration"] / count
+    accuracy = word.get("AccuracyScore", 0.0)
+    return [
+        {
+            "Offset": word["Offset"] + i * step,
+            "Duration": step,
+            "AccuracyScore": accuracy,
+        }
+        for i in range(count)
+    ]
+
+
 def match(syllables: list[Syllable], found: list[dict]) -> list[dict | None]:
     """Pair each character of the word with Azure's syllable for it."""
     matched, start = [], 0
     for syllable in syllables:
         hit = None
         for i in range(start, len(found)):
-            if found[i]["han"] in ("", syllable.han):
+            if found[i]["han"] == syllable.han:
                 hit, start = found[i], i + 1
                 break
         matched.append(hit)

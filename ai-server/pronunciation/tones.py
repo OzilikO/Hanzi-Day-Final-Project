@@ -11,6 +11,11 @@ Two parts:
 2. Rules: a few measurements of the curve (how much it rises, falls or dips)
    explain *what* went wrong, e.g. "tone 3 too flat".
 
+Coarticulation: near the end of a syllable the voice already moves towards
+the next syllable's tone (bēi bends down before the light zi of 杯子). So for
+every syllable except the last one of the word, the last 15% counts only a
+fifth as much in the template comparison and is left out of the rules.
+
 The thresholds are first guesses from the usual description of Mandarin tones
 (Chao tone numbers 55, 35, 214, 51). They are constants so they can be tuned
 with real recordings.
@@ -25,8 +30,11 @@ MIN_VOICED_FRAMES = 5  # 50 ms of voice; less is not enough to judge a tone
 SIGMA = 0.75  # semitones; the closest tone shapes are only ~1.4 st apart
 CLOSENESS = 1.0  # semitones; shape error at which closeness falls to 61%
 DISPLAY_RANGE = 8.0  # semitones mapped to -1..1 for the app's pitch graph
+TAIL = 0.15  # end part of a syllable that already moves to the next tone
+TAIL_WEIGHT = 0.2  # how much that part counts (1 = as much as the rest)
 
 _t = np.linspace(0.0, 1.0, POINTS)
+_core = _t <= 1.0 - TAIL  # the points before the tail (17 of 20)
 
 
 # A 3rd tone drops early and then stays low (measured on Azure's Mandarin
@@ -78,19 +86,37 @@ def templates_for(tone: int, final: bool, alone: bool = False) -> list[np.ndarra
     return [TEMPLATES["3_middle"]]
 
 
-def fit(shape: np.ndarray, template: np.ndarray) -> tuple[float, np.ndarray]:
-    """Distance (RMS, semitones) after stretching the template to the shape."""
-    template = template - template.mean()
-    energy = float(template @ template)
-    scale = 1.0 if energy == 0 else float(np.clip(shape @ template / energy, *STRETCH))
+def point_weights(final: bool) -> np.ndarray:
+    """How much each point counts: the tail of a non-final syllable less."""
+    weights = np.ones(POINTS)
+    if not final:
+        weights[~_core] = TAIL_WEIGHT
+    return weights / weights.sum()
+
+
+def fit(
+    curve: np.ndarray, template: np.ndarray, weights: np.ndarray
+) -> tuple[float, np.ndarray]:
+    """Weighted RMS distance (semitones) after moving the template to the
+    curve's height and stretching it to the size of the curve's movement.
+    Returns the distance and the fitted template."""
+    center = float(weights @ curve)
+    shape = curve - center
+    template = template - float(weights @ template)
+    energy = float(weights @ template**2)
+    scale = 1.0
+    if energy > 0:
+        scale = float(np.clip((weights * shape) @ template / energy, *STRETCH))
     fitted = scale * template
-    return float(np.sqrt(np.mean((shape - fitted) ** 2))), fitted
+    distance = float(np.sqrt(weights @ (shape - fitted) ** 2))
+    return distance, fitted + center
 
 
 def best_fit(curve: np.ndarray, tone: int, final: bool, alone: bool):
-    shape = curve - curve.mean()
+    weights = point_weights(final)
     return min(
-        (fit(shape, t) for t in templates_for(tone, final, alone)), key=lambda r: r[0]
+        (fit(curve, t, weights) for t in templates_for(tone, final, alone)),
+        key=lambda r: r[0],
     )
 
 
@@ -110,13 +136,16 @@ def find_issue(
     curve: np.ndarray, tone: int, final: bool, alone: bool = False
 ) -> str | None:
     """Explain what is wrong with the shape, or None if it fits the tone."""
+    if not final:  # the tail already moves to the next syllable's tone
+        curve = curve[_core]
+    n = len(curve)
     start, end = curve[:3].mean(), curve[-3:].mean()
-    low, low_at = curve.min(), curve.argmin() / (POINTS - 1)
+    low, low_at = curve.min(), curve.argmin() / (n - 1)
     change = end - start  # + rises, - falls
     span = curve.max() - low  # how much the pitch moves at all
     dip = start - low  # how far it goes down from the start
     rise_after_dip = end - low
-    middle = curve[POINTS // 2 - 1 : POINTS // 2 + 1].mean()
+    middle = curve[n // 2 - 1 : n // 2 + 1].mean()
     early_fall, late_fall = start - middle, middle - end  # 3rd: early, 4th: late
 
     if tone == 1:
@@ -193,7 +222,7 @@ def judge_tone(
     if closest == tone:
         closeness = np.exp(-(distances[tone] ** 2) / (2 * CLOSENESS**2))
         score = max(score, float(closeness))
-    target = best_fit(curve, tone, final, alone)[1] + curve.mean()
+    target = best_fit(curve, tone, final, alone)[1]
     return ToneResult(
         target_tone=tone,
         closest_tone=closest,
