@@ -21,6 +21,7 @@ local network (`http://192.168.x.x:5000`), like Backend server 1 of Mini Project
 | `POST` | `/api/recognize` | Photo in the multipart field `image` → up to 3 Chinese words |
 | `POST` | `/api/pronunciation` | Recording in the multipart field `audio` + the word in `word` → score and feedback |
 | `GET` | `/api/speak?word=苹果` | A native voice saying the word (WAV), for the "listen" button |
+| `GET` | `/api/word?word=老师` | Pinyin and the tones to say (after tone sandhi) |
 | `GET` | `/demo` | A web page to try the pronunciation check from the browser |
 
 Choose a model with `?model=efficientdet_lite2`; without it the default model is used.
@@ -131,11 +132,31 @@ Endpoint). The Free F0 tier gives 5 audio hours a month. Without a key the
 server still starts; only the pronunciation routes answer 503. The tests never
 call Azure: they use saved Azure answers.
 
+### Saving attempts to build a test set
+
+Add `save=1` to a `/api/pronunciation` request (or tick **Save** in the
+Testing panel of the demo page) and the attempt is kept in
+`ai-server/recordings/<time>_<word>/`: the 16 kHz recording, Azure's answer,
+our result and `meta.json`. Optional fields: `said` = the tones really said,
+e.g. `said=3 4` for lǎo shī with a 4th tone on purpose (empty = said
+correctly), and `note`. The folder is ignored by git: it holds voice
+recordings.
+
+```powershell
+.venv\Scripts\python.exe evaluate_recordings.py --details
+```
+
+grades every saved attempt again with the current code (Azure is not called)
+and prints how often the tone that was said is recognised, how often correct
+syllables pass, and how often deliberate mistakes fail. Run it before and
+after a change to the tone check to compare.
+
 ### Demo page
 
 Start the server and open <http://localhost:5000/demo> on the same computer
 (browsers allow the microphone only on `localhost` or HTTPS). Type a word,
 press **Listen** to hear it, **Record** to say it, or upload a WAV file.
+Under the word it shows the pinyin and the tones to say.
 
 ## How object recognition works
 
@@ -214,6 +235,7 @@ all tests, including the real models, on every push and pull request to `main`.
 
 ```text
 app.py                      Flask API
+evaluate_recordings.py      measures the tone check on saved attempts
 download_models.py          downloads the models into models/
 run.ps1                     starts the server on Windows
 demo/pronunciation.html     browser page to try the pronunciation check
@@ -224,6 +246,7 @@ pronunciation/
   azure.py                  Azure pronunciation assessment and voice (REST)
   audio.py                  reads the upload, makes 16 kHz WAV for Azure
   grader.py                 combines Azure and the tone check into the result
+  attempts.py               saving and loading practice attempts (test set)
 recognition/
   base.py                   Recognizer interface, Detection, Box
   mediapipe_detector.py     MediaPipe Object Detector

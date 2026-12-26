@@ -9,6 +9,9 @@ local IP address (http://192.168.x.x:5000):
                              optional: ?model=efficientdet_lite2
     POST /api/pronunciation -> recording (multipart field "audio") + the word
                              (form field "word") -> score and tone feedback
+                             optional: save=1, said="3 4", note="..." keeps
+                             the attempt in recordings/ for testing
+    GET  /api/word?word=老师 -> pinyin and the tones to say (after tone sandhi)
     GET  /api/speak?word=苹果 -> a native voice saying the word (WAV)
     GET  /demo            -> a web page to try the pronunciation check
 
@@ -18,10 +21,12 @@ Run it with:  python app.py   (or .\\run.ps1)
 import logging
 import os
 import time
+from pathlib import Path
 
 from flask import Flask, Response, jsonify, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 
+from pronunciation.attempts import parse_said, save_attempt
 from pronunciation.audio import BadAudio, load_audio, to_wav
 from pronunciation.azure import AzureAssessor, AzureError
 from pronunciation.grader import NoSpeech, grade
@@ -36,6 +41,9 @@ MAX_GUESSES = 3  # the best guess plus two "other guesses", like the app design
 MAX_WORD_LENGTH = 8  # characters; the app practises words and short phrases
 FROM_ENV = object()  # create_app default: read the Azure key from .env
 DEMO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo")
+RECORDINGS_DIR = Path(
+    os.environ.get("RECORDINGS_DIR", Path(DEMO_DIR).parent / "recordings")
+)
 
 logging.basicConfig(
     level=logging.INFO, format="[%(asctime)s] %(levelname)s %(name)s: %(message)s"
@@ -64,6 +72,7 @@ def create_app(
     vocabulary: Vocabulary | None = None,
     default_model: str | None = None,
     assessor: AzureAssessor | None | object = FROM_ENV,
+    recordings_dir: Path = RECORDINGS_DIR,
 ) -> Flask:
     recognizers = recognizers if recognizers is not None else load_recognizers()
     vocabulary = vocabulary or Vocabulary.load()
@@ -169,6 +178,11 @@ def create_app(
         if problem:
             return problem
         word = "".join(s.han for s in syllables)
+        save = request.form.get("save", "") in ("1", "true", "on")
+        try:
+            said = parse_said(request.form.get("said"), len(syllables))
+        except ValueError as exception:
+            return error(str(exception), 400)
         if assessor is None:
             return no_azure()
         upload = request.files.get("audio")
@@ -207,7 +221,38 @@ def create_app(
             "azure": round(azure_ms, 1),
             "tones": round(analysis_ms, 1),
         }
+        if save:
+            result["saved"] = save_attempt(
+                recordings_dir,
+                word,
+                to_wav(samples),
+                assessment,
+                result,
+                said or [s.surface_tone for s in syllables],
+                request.form.get("note", ""),
+            )
+            logger.info("saved attempt %s", result["saved"])
         return jsonify(result)
+
+    @app.get("/api/word")
+    def word_info():
+        syllables, problem = practice_word(request.args.get("word"))
+        if problem:
+            return problem
+        return jsonify(
+            {
+                "word": "".join(s.han for s in syllables),
+                "syllables": [
+                    {
+                        "han": s.han,
+                        "pinyin": s.pinyin,
+                        "tone": s.tone,
+                        "surface_tone": s.surface_tone,
+                    }
+                    for s in syllables
+                ],
+            }
+        )
 
     @app.get("/api/speak")
     def speak():

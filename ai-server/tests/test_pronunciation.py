@@ -17,7 +17,9 @@ import pytest
 pytest.importorskip("parselmouth")
 
 from app import create_app
+from evaluate_recordings import evaluate
 from pronunciation import azure
+from pronunciation.attempts import load_attempts, parse_said
 from pronunciation.audio import BadAudio, load_audio, to_wav
 from pronunciation.azure import AzureAssessor, AzureError
 from pronunciation.grader import (
@@ -313,14 +315,15 @@ class NoRecognizer(Recognizer):
         return []
 
 
-def make_client(assessor):
+def make_client(assessor, recordings_dir=None):
     recognizers = {"fake": NoRecognizer("fake", "unused")}
-    app = create_app(recognizers, Vocabulary.load(), "fake", assessor=assessor)
+    extra = {"recordings_dir": recordings_dir} if recordings_dir else {}
+    app = create_app(recognizers, Vocabulary.load(), "fake", assessor=assessor, **extra)
     return app.test_client()
 
 
-def post_audio(client, word="苹果", data=None):
-    form = {"word": word} if word is not None else {}
+def post_audio(client, word="苹果", data=None, **fields):
+    form = {"word": word, **fields} if word is not None else {}
     if data is not None:
         form["audio"] = (io.BytesIO(data), "recording.wav")
     return client.post(
@@ -395,3 +398,96 @@ def test_demo_page():
     response = make_client(None).get("/demo")
     assert response.status_code == 200
     assert b"/api/pronunciation" in response.data
+
+
+# --- saved attempts ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "tones"),
+    [("3 4", [3, 4]), ("3,4", [3, 4]), ("34", [3, 4]), ("", None), (None, None)],
+)
+def test_parse_said(text, tones):
+    assert parse_said(text, 2) == tones
+
+
+@pytest.mark.parametrize("text", ["3", "3 4 1", "3 6", "three four"])
+def test_parse_said_rejects(text):
+    with pytest.raises(ValueError):
+        parse_said(text, 2)
+
+
+def test_api_saves_an_attempt(tmp_path):
+    client = make_client(FakeAssessor("pingguo_guo_tone1"), tmp_path)
+    response = post_audio(
+        client,
+        data=recording("pingguo_guo_tone1"),
+        save="1",
+        said="2 1",
+        note="guǒ level on purpose",
+    )
+    assert response.status_code == 200
+    name = response.get_json()["saved"]
+    assert name.endswith("_苹果")
+    assert {f.name for f in (tmp_path / name).iterdir()} == {
+        "audio.wav",
+        "assessment.json",
+        "result.json",
+        "meta.json",
+    }
+    (attempt,) = load_attempts(tmp_path)
+    assert (attempt.word, attempt.said, attempt.note) == (
+        "苹果",
+        [2, 1],
+        "guǒ level on purpose",
+    )
+    assert attempt.assessment == assessment("pingguo_guo_tone1")
+    saved = load_audio(attempt.wav)
+    assert len(saved) == len(load_audio(recording("pingguo_guo_tone1")))
+
+
+def test_saved_attempt_without_label_means_said_correctly(tmp_path):
+    client = make_client(FakeAssessor("nihao_correct"), tmp_path)
+    post_audio(client, "你好", recording("nihao_correct"), save="1")
+    (attempt,) = load_attempts(tmp_path)
+    assert attempt.said == [2, 3]  # the spoken tones, after tone sandhi
+
+
+def test_nothing_is_saved_without_save(tmp_path):
+    client = make_client(FakeAssessor(), tmp_path)
+    response = post_audio(client, data=recording("pingguo_guo_tone1"))
+    assert "saved" not in response.get_json()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_wrong_label_is_refused_before_azure(tmp_path):
+    assessor = FakeAssessor()
+    client = make_client(assessor, tmp_path)
+    response = post_audio(client, data=recording("hao_tone3"), save="1", said="3")
+    assert response.status_code == 400
+    assert assessor.calls == []
+
+
+def test_api_word():
+    body = make_client(None).get("/api/word?word=你好").get_json()
+    assert [(s["pinyin"], s["tone"], s["surface_tone"]) for s in body["syllables"]] == [
+        ("nǐ", 3, 2),
+        ("hǎo", 3, 3),
+    ]
+    assert make_client(None).get("/api/word?word=abc").status_code == 400
+
+
+def test_evaluate_saved_attempts(tmp_path, capsys):
+    for name, word, said in [
+        ("pingguo_correct", "苹果", ""),
+        ("pingguo_guo_tone1", "苹果", "2 1"),
+        ("hao_tone4", "好", "4"),
+    ]:
+        client = make_client(FakeAssessor(name), tmp_path)
+        post_audio(client, word, recording(name), save="1", said=said)
+    counts = evaluate(tmp_path, details=True)
+    assert counts["attempts"] == 3
+    assert counts["syllables"] == 5
+    assert counts["mistakes"] == 2  # guǒ said with tone 1, hǎo with tone 4
+    assert counts["mistakes_caught"] == 2
+    assert "said 4, closest 4" in capsys.readouterr().out

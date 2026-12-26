@@ -12,3 +12,6 @@ models/
 # Secrets (API keys, tokens) - never commit
 .env
 *.env
+
+# Saved practice attempts are personal voice recordings - never commit
+recordings/

@@ -34,6 +34,12 @@
   @keyframes pulse { 50% { opacity: .65; } }
   .file input { display: none; }
   #message { color: var(--muted); min-height: 1.5em; margin-top: 10px; }
+  #spoken { color: var(--muted); margin-top: 8px; min-height: 1.4em; }
+  details.testing { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+  details.testing summary { cursor: pointer; color: var(--muted); }
+  .testing .row { margin-top: 8px; }
+  .testing input[type=text] { font-size: 16px; width: 14em; }
+  .testing input#note { width: 20em; max-width: 100%; }
   #message.error { color: var(--fail); }
   #result { margin-top: 18px; display: none; }
   .summary { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
@@ -83,6 +89,21 @@
       <button class="chip">谢谢</button><button class="chip">不是</button>
       <span class="hint">or type any Chinese characters (not pinyin)</span>
     </div>
+    <div id="spoken"></div>
+    <details class="testing" id="testing">
+      <summary>Testing: save attempts</summary>
+      <div class="row">
+        <label><input type="checkbox" id="save"> Save each attempt in <code>ai-server/recordings/</code></label>
+      </div>
+      <div class="row">
+        <label>Tones I really said <input id="said" type="text" placeholder="empty = said correctly"></label>
+        <span class="hint" id="said-hint"></span>
+      </div>
+      <div class="row">
+        <label>Note <input id="note" type="text" placeholder="e.g. slow, said lǎo too flat on purpose"></label>
+      </div>
+      <div class="hint">“Tones I really said” and the note are cleared after each saved attempt.</div>
+    </details>
     <div id="message">Click Record, say the word, click Stop.</div>
   </section>
 
@@ -100,7 +121,28 @@ function say(text, isError = false) {
 }
 
 document.querySelectorAll(".chip").forEach((chip) =>
-  chip.addEventListener("click", () => { $("word").value = chip.textContent; }));
+  chip.addEventListener("click", () => { $("word").value = chip.textContent; describe(); }));
+
+// Show the pinyin and the tones to say (after tone sandhi) for the typed word.
+let describeTimer = null;
+$("word").addEventListener("input", () => { clearTimeout(describeTimer); describeTimer = setTimeout(describe, 300); });
+async function describe() {
+  const response = await fetch(`/api/word?word=${encodeURIComponent($("word").value)}`);
+  const body = await response.json();
+  if (!response.ok) { $("spoken").textContent = body.error; $("said-hint").textContent = ""; return; }
+  const tones = body.syllables.map((s) => s.surface_tone).join(" ");
+  const sandhi = body.syllables.some((s) => s.tone !== s.surface_tone);
+  $("spoken").textContent = body.syllables.map((s) => s.pinyin).join(" ") +
+    ` · tones to say: ${tones}` + (sandhi ? " (changed by tone sandhi)" : "");
+  $("said-hint").textContent = `correct: ${tones}`;
+}
+describe();
+
+try { $("save").checked = localStorage.getItem("hanziday-save") === "1"; } catch (e) {}
+if ($("save").checked) $("testing").open = true;
+$("save").addEventListener("change", () => {
+  try { localStorage.setItem("hanziday-save", $("save").checked ? "1" : "0"); } catch (e) {}
+});
 
 $("listen").addEventListener("click", async () => {
   const response = await fetch(`/api/speak?word=${encodeURIComponent($("word").value)}`);
@@ -179,12 +221,22 @@ async function send(blob, name) {
   const form = new FormData();
   form.append("word", $("word").value);
   form.append("audio", blob, name);
+  if ($("save").checked) {
+    form.append("save", "1");
+    form.append("said", $("said").value);
+    form.append("note", $("note").value);
+  }
   try {
     const response = await fetch("/api/pronunciation", { method: "POST", body: form });
     const body = await response.json();
     if (!response.ok) return say(body.error, true);
     show(body);
-    say(`Azure ${body.milliseconds.azure} ms · tone analysis ${body.milliseconds.tones} ms`);
+    let text = `Azure ${body.milliseconds.azure} ms · tone analysis ${body.milliseconds.tones} ms`;
+    if (body.saved) {
+      text += ` · saved as ${body.saved}`;
+      $("said").value = ""; $("note").value = "";
+    }
+    say(text);
   } catch (e) {
     say("The server did not answer: " + e.message, true);
   }
