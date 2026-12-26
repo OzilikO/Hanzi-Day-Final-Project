@@ -1,0 +1,15 @@
+# Changelog
+
+## [0.1.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.0.0...v0.1.0) (2026-12-26)
+
+### Features
+
+* add AI server with MediaPipe object recognition and Chinese words ([32acf82](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/32acf8222cf2a326df47d7393f9e1940fb8e363a))
+* add pronunciation check with tone feedback ([82e5c01](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/82e5c0138f041cd1122d4ebe7979016f05d5566c))
+* forgive the start of a syllable too, and keep report notes ([a3772d5](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/a3772d58e815e774951773761841ca26cee18f1b))
+* save practice attempts and measure the tone check on them ([9cbd8e7](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/9cbd8e778083f5a3fe3259e59c6b6c3233310edc))
+
+### Bug Fixes
+
+* grade 你好 and forgive the move to the next tone ([497f33a](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/497f33a1b29d7052c663288dd86b1e70e6208137))
+* ignore the background label of SSD MobileNetV2 ([81ff9be](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/81ff9be2b4395f18019fa5a3a2341f13032b57ba))
