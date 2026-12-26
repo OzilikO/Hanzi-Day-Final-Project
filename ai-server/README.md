@@ -165,7 +165,8 @@ syllable in red on mistake cards) and buttons to hear the correct version and
 the mistake. After each recording the page shows, per syllable, the tone on
 the card and the tone the app heard, with a reminder that the app can be
 wrong and that a card should only be recorded again for noise or the wrong
-word. A new take replaces the earlier one (it is marked `discarded` in
+word. Keys: space = record / stop, D = next card, S = previous card.
+A new take replaces the earlier one (it is marked `discarded` in
 `meta.json`, not deleted).
 
 The cards live in `pronunciation/session_tasks.json`; the card sends its id
