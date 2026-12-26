@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.2.0...v0.3.0) (2026-12-26)
+
+### Features
+
+* D and S keys go to the next and previous session card ([d5849b6](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/d5849b653b69c4cee460ea0dd725da8c517be36f))
+
 ## [0.2.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.1.0...v0.2.0) (2026-12-26)
 
 ### Features
