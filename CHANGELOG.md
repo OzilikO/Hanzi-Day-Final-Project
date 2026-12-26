@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.1.0...v0.2.0) (2026-12-26)
+
+### Features
+
+* add a guided recording session for a native-speaker test set ([353627a](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/353627a6f7a4bc8c935601975e1e8589f44c7612))
+
 ## [0.1.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.0.0...v0.1.0) (2026-12-26)
 
 ### Features
