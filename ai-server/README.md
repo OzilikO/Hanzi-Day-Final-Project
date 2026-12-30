@@ -283,13 +283,22 @@ screen of the app.
 Setup: `pip install -r requirements-tutor.txt`, then in `.env`:
 
 ```text
-TUTOR_MODEL=meta/muse-ember-1.1
+TUTOR_MODEL=qwen/qwen4-35b-a3b
 TUTOR_API_KEY=...
 TUTOR_BASE_URL=https://openrouter.ai/api/v1
 ```
 
 Any OpenAI-compatible address works, so the model can be changed without
 changing code. It must support tool calls.
+
+**Which model?** `compare_tutors.py` asks several models the same 34 questions
+inside our own agent, with a made-up learner (`tutor/benchmark.json`). Every
+question has a known answer, so no other model has to judge it. It also counts
+wrong pinyin, lesson steps the app cannot open, seconds and cost:
+
+```powershell
+.venv\Scripts\python.exe compare_tutors.py --save answers.md
+```
 
 **Privacy**: the app sends the words, scores and averages, but no name, login or
 photo. They go to the company that runs the model, and free models may use them
@@ -337,6 +346,8 @@ On Linux (CI, Docker), MediaPipe also needs the OpenGL ES library:
   answers; one test uses the real models if they are downloaded.
 - `tests/test_model_comparison.py`: the comparison page, the photo list and the
   measures; the real Hugging Face detectors if they are downloaded.
+- `tests/test_tutor_benchmark.py`: a good answer passes every question of the
+  model comparison, and the comparison runs against a small fake model.
 - `tests/test_tutor.py`: the plan's rules, and the real CrewAI agent against a
   small fake model server.
 - `tests/test_pronunciation.py`: audio loading, the Azure client (network call
@@ -350,6 +361,7 @@ all tests, including the real models, on every push and pull request to `main`.
 ```text
 app.py                      Flask API
 compare_models.py           measures the object recognition models
+compare_tutors.py           compares language models for the tutor
 evaluate_recordings.py      measures the tone check on saved attempts
 download_models.py          downloads the models into models/
 run.ps1                     starts the server on Windows

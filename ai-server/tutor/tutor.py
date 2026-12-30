@@ -2,7 +2,7 @@
 
 Any model with an OpenAI-compatible address works. In ai-server/.env:
 
-    TUTOR_MODEL=meta/muse-ember-1.1
+    TUTOR_MODEL=qwen/qwen4-35b-a3b
     TUTOR_API_KEY=...
     TUTOR_BASE_URL=https://openrouter.ai/api/v1     (this is the default)
 
@@ -42,11 +42,12 @@ class Settings:
     seconds: int = 60  # for one request, all tool calls included
 
     @classmethod
-    def from_env(cls, env_file: Path = ENV_FILE) -> "Settings | None":
+    def from_env(cls, env_file: Path = ENV_FILE, model: str = "") -> "Settings | None":
+        """The settings in .env; `model` is used instead of TUTOR_MODEL."""
         from dotenv import load_dotenv
 
         load_dotenv(env_file)
-        model = os.environ.get("TUTOR_MODEL", "").strip()
+        model = model or os.environ.get("TUTOR_MODEL", "").strip()
         key = os.environ.get("TUTOR_API_KEY", "").strip()
         url = os.environ.get("TUTOR_BASE_URL", "").strip() or OPENROUTER
         return cls(model, key, url) if model and key else None
@@ -77,7 +78,7 @@ class Tutor:
         source, plan = "rules", None
         if self.settings:
             try:
-                plan = checked(self._crew(learner).plan(), learner, self.course)
+                plan = checked(self.crew_for(learner).plan(), learner, self.course)
                 source = self.settings.model
             except Exception as error:  # noqa: BLE001
                 # The model is outside of our control: whatever goes wrong there,
@@ -90,7 +91,7 @@ class Tutor:
     def chat(self, learner: Learner, messages: object) -> dict:
         conversation = conversation_text(messages)
         try:
-            reply = self._crew(learner).chat(conversation)
+            reply = self.crew_for(learner).chat(conversation)
         except Exception as error:
             logger.warning("Tutor chat failed: %s: %s", type(error).__name__, error)
             raise TutorError("The tutor could not answer. Try again.") from error
@@ -98,7 +99,7 @@ class Tutor:
             raise TutorError("The tutor could not answer. Try again.")
         return {"source": self.settings.model, "reply": reply}
 
-    def _crew(self, learner: Learner):
+    def crew_for(self, learner: Learner):
         # No usage reports to CrewAI. Set before the first import.
         for name in ("CREWAI_DISABLE_TELEMETRY", "OTEL_SDK_DISABLED"):
             os.environ.setdefault(name, "true")
