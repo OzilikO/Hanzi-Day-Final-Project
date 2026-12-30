@@ -12,7 +12,8 @@ plan_task:
     {kinds}
 
     Use only words that your tools gave you. "word" has only the Chinese
-    characters. Every reason is one short sentence for the learner and says why
+    characters. Every step except review needs its word: for find it is the
+    object to look for. Every reason is one short sentence for the learner and says why
     this step helps them.
   expected_output: >
     The topic (one to three words), a message of one or two sentences to the

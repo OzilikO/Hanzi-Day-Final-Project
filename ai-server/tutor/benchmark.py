@@ -102,7 +102,8 @@ def possible_steps(plan: Plan, learner: Learner, course: Course) -> int:
 
 
 def _plain(text: str) -> str:
-    return unicodedata.normalize("NFC", text).lower()
+    text = unicodedata.normalize("NFC", text).lower()
+    return re.sub(r"(?<=[一-鿿]) (?=[一-鿿])", "", text)  # 我 很 高兴
 
 
 def _bare(text: str) -> str:

@@ -7,6 +7,7 @@ the language model, so they need no key and no internet.
 import importlib.util
 import json
 import threading
+from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
@@ -94,7 +95,7 @@ def test_impossible_steps_are_removed():
             Step("find", "already saved", "碗"),
             Step("write", "not saved yet", "叉子"),
             Step("dance", "unknown kind", "碗"),
-            Step("write", "fine", "碗"),
+            Step("write", "fine", "碗 (wǎn, bowl)"),
             Step("write", "twice", "碗"),
             Step("review", "due", "碗"),
         ),
@@ -318,6 +319,18 @@ def test_agent_plans_with_its_tools(fake_model):
     assert "叉子" in model.tool_results
     assert model.requests[0]["key"] == "Bearer test-key"
     assert model.requests[0]["model"] == "test/model"
+
+
+def test_one_host_for_the_model(fake_model):
+    model = fake_model([], "Hi!")
+    settings = replace(model.settings, model="qwen/small@alibaba")
+    question = [{"role": "user", "content": "Hello"}]
+    answer = client(settings).post(
+        "/api/tutor/chat", json={"learner": LEARNER, "messages": question}
+    )
+    assert answer.get_json()["source"] == "qwen/small"
+    assert model.requests[0]["model"] == "qwen/small"
+    assert model.requests[0]["provider"] == {"only": ["alibaba"]}
 
 
 def test_agent_that_talks_nonsense_falls_back_to_the_rules(fake_model):

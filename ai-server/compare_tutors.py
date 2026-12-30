@@ -2,6 +2,7 @@
 
     python compare_tutors.py                          the models in MODELS
     python compare_tutors.py qwen/qwen4-35b-a3b ...   only these
+    python compare_tutors.py qwen/qwen4-35b-a3b@alibaba   only on this host
     python compare_tutors.py --repeat 3               ask everything three times
     python compare_tutors.py --save answers.md        keep every answer to read
 
@@ -19,7 +20,9 @@ works inside our own agent, with the same tools and the same made-up learner
 """
 
 import argparse
+import contextlib
 import dataclasses
+import io
 import json
 import statistics
 import sys
@@ -38,13 +41,15 @@ from tutor.learner import Learner
 from tutor.tutor import Settings, Tutor, conversation_text
 
 MODELS = (
+    "qwen/qwen4-35b-a3b@alibaba",
     "qwen/qwen4-35b-a3b",
     "qwen/qwen4-max",
-    "deepseek/deepseek-v4.1-flash",
+    "deepseek/deepseek-v4.1-flash@alibaba",
     "anthropic/claude-haiku-5.5",
     "meta/muse-ember-1.1",
 )
 PLANS = 3  # lesson plans per model and round
+WAIT, WAITS = 20, 15  # seconds and tries when our account asks too fast
 
 
 @dataclass
@@ -60,6 +65,17 @@ class Answer:
 
 
 def ask(tutor: Tutor, learner: Learner, question: Question | None) -> Answer:
+    """One answer. OpenRouter's limit of requests per minute is about our account,
+    not about the model, so then it waits and asks again."""
+    for _ in range(WAITS):
+        answer = ask_once(tutor, learner, question)
+        if "Error code: 429" not in answer.error:
+            break
+        time.sleep(WAIT)
+    return answer
+
+
+def ask_once(tutor: Tutor, learner: Learner, question: Question | None) -> Answer:
     answer = Answer(question)
     crew, start = tutor.crew_for(learner), time.perf_counter()
     try:
@@ -73,8 +89,10 @@ def ask(tutor: Tutor, learner: Learner, question: Question | None) -> Answer:
             answer.possible = benchmark.possible_steps(plan, learner, tutor.course)
             answer.text = "; ".join(f"{s.kind} {s.word}".strip() for s in plan.steps)
     except Exception as error:  # noqa: BLE001 - a failure is a result here
-        text = f"{type(error).__name__}: {error}"
-        answer.error = text.replace(tutor.settings.api_key, "***")[:200]
+        text = " ".join(f"{type(error).__name__}: {error}".split())
+        text = text.replace(tutor.settings.api_key, "***")
+        # The reason can be at the start or at the end of a long text.
+        answer.error = text if len(text) < 250 else f"{text[:120]} … {text[-120:]}"
     answer.seconds = time.perf_counter() - start
     used = crew.llm.get_token_usage_summary()
     answer.tokens_in, answer.tokens_out = used.prompt_tokens, used.completion_tokens
@@ -153,21 +171,22 @@ def compare(
     course = Course(Vocabulary.load(), LessonBook.load())
     learner, questions = benchmark.load()
     jobs = [*questions, *[None] * PLANS] * repeat
-    with ThreadPoolExecutor(parallel) as pool:
-        waiting = {model: [] for model in models}
-        # Question by question, so a slow minute of the internet hits all models.
-        for question in jobs:
-            for model in models:
-                tutor = Tutor(course, dataclasses.replace(settings, model=model))
-                waiting[model].append(pool.submit(ask, tutor, learner, question))
-        return {m: [f.result() for f in futures] for m, futures in waiting.items()}
+
+    def ask_all(model: str) -> list[Answer]:
+        tutor = Tutor(course, dataclasses.replace(settings, model=model))
+        with ThreadPoolExecutor(parallel) as pool:
+            return list(pool.map(lambda job: ask(tutor, learner, job), jobs))
+
+    # All models at the same time, so a slow minute of the internet hits all.
+    with ThreadPoolExecutor(len(models)) as pool:
+        return dict(zip(models, pool.map(ask_all, models), strict=True))
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("models", nargs="*", default=list(MODELS))
     parser.add_argument("--repeat", type=int, default=1)
-    parser.add_argument("--parallel", type=int, default=12, help="questions at once")
+    parser.add_argument("--parallel", type=int, default=3, help="per model")
     parser.add_argument("--save", type=Path, help="Markdown file for all answers")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -175,9 +194,13 @@ def main() -> None:
     settings = Settings.from_env(model=args.models[0])
     if not settings:
         sys.exit("Put TUTOR_API_KEY into .env first (see README.md).")
-    results = compare(settings, args.models, args.repeat, args.parallel)
+    with contextlib.redirect_stdout(io.StringIO()):  # CrewAI prints a lot
+        results = compare(settings, args.models, args.repeat, args.parallel)
     price = prices(settings.base_url)
-    rows = {m: summary(answers, price.get(m)) for m, answers in results.items()}
+    rows = {
+        m: summary(answers, price.get(m.partition("@")[0]))
+        for m, answers in results.items()
+    }
     print(table(rows))
     for model, answers in results.items():
         for error in sorted({a.error for a in answers if a.error}):

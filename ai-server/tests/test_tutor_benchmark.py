@@ -39,7 +39,7 @@ GOOD = [
     "Almost! Say 我有两只猫。",
     "You need a measure word: 我有三本书。",
     "Say 我没有手机。",
-    "我很高兴 (wǒ hěn gāoxìng).",
+    "我 很 高兴 (wǒ hěn gāoxìng).",
     "买 (mǎi) is to buy and 卖 (mài) is to sell.",
     "多少钱？(duōshao qián)",
     "我骑自行车去学校。",
@@ -89,9 +89,7 @@ def test_wrong_pinyin():
         "杯子 (bèizi)",
         "马 (mà)",
     ]
-    fine = (
-        "你好 (ní hǎo), 一个 (yí gè), 不是 (bú shì), 女儿 (nǚ'ér), 杯子 (cup), 绿 (lǜ)"
-    )
+    fine = "你好 (ní hǎo), 一个 (yí gè), 不是 (bú shì), 女儿 (nǚ'ér), 杯子 (cup), 绿 (lǜ), 杯 子 (bēi zi)"
     assert wrong_pinyin(fine) == []
 
 
@@ -136,6 +134,14 @@ def test_compare_two_models(monkeypatch, tmp_path, capsys):
     assert QUESTIONS[9].ask in text
     assert "test-key" not in text
     assert {r["model"] for r in model.requests} == {"a/one", "b/two"}
+
+
+def test_our_own_rate_limit_is_not_a_failure(monkeypatch):
+    answers = [compare_tutors.Answer(None, error="X: Error code: 429 - {}")] * 2
+    answers.append(compare_tutors.Answer(None, text="ok"))
+    monkeypatch.setattr(compare_tutors, "WAIT", 0)
+    monkeypatch.setattr(compare_tutors, "ask_once", lambda *a: answers.pop(0))
+    assert compare_tutors.ask(None, None, None).text == "ok"
 
 
 def test_a_model_that_is_away_is_counted(monkeypatch):

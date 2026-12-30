@@ -180,3 +180,26 @@ rules, without any training. The design and the results are in
   about a minute). The models then grade alone.
 - Test data trap: Azure's voice, asked for a tone 3 before another tone 3, applies
   the tone change by itself and says a tone 2.
+
+## 7. Language models for the tutor agent (2026-12-30)
+
+Six setups answered the same 34 questions three times inside our own CrewAI agent
+(qwen4-max once), with a made-up learner. The answers are checked by fixed rules,
+not by another model. The table is in `ai-server/README.md` ("Tutor agent"), every
+answer in `docs/tutor-answers.md`.
+
+- All models use the tools correctly and refuse other topics. With one fixed host,
+  the scores (100 to 102 of 102) are too close to name a winner.
+- **The host matters as much as the model.** The same open model
+  `qwen4-35b-a3b` gave no answer in 3 of 111 requests when OpenRouter chose the
+  host (some run a compressed copy), and in 0 of 111 on Alibaba's own servers.
+- **The instruction matters too.** 8 of 31 plan steps of Qwen had no word, because
+  our text said the word is "empty for review" and not that "find" needs one.
+  After one clearer sentence: 30 of 30.
+- Price is no problem: 1,000 answers cost $0.13 to $2.85.
+- Limits of the rules: they check one fact per answer. By reading we also found
+  wrong side remarks: "màit" or "màis" for 卖 (Qwen), "gāozhìng" for 高兴
+  (DeepSeek), "keep saying nǐ hǎo" (Claude Haiku), and 我有二只猫 called correct
+  (Muse, in two of the earlier rounds). So a learner should not trust every word of
+  the chat; the lessons themselves come from our checked word list.
+- Chosen: Qwen on Alibaba's servers, a small open model from a Chinese company.

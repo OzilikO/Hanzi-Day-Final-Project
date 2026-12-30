@@ -2,6 +2,7 @@
 
 from dataclasses import asdict, dataclass
 
+from pronunciation.syllables import is_han
 from tutor.course import Course
 from tutor.learner import Learner
 
@@ -56,7 +57,8 @@ def checked(plan: Plan, learner: Learner, course: Course) -> Plan:
     The app must never teach a word that is in neither list."""
     steps, seen = [], set()
     for step in plan.steps:
-        word = step.word if step.kind != "review" else ""
+        # Some models write 猫 (māo, cat) where only 猫 is asked.
+        word = "".join(filter(is_han, step.word)) if step.kind != "review" else ""
         possible = {
             "review": learner.due > 0,
             "find": word in course.words and learner.word(word) is None,

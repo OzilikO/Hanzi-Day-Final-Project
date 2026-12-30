@@ -8,6 +8,9 @@ Any model with an OpenAI-compatible address works. In ai-server/.env:
 
 For Hermes Agent use its API server: http://localhost:8642/v1 with its
 API_SERVER_KEY. See the warning in README.md first.
+
+OpenRouter passes the same open model to many hosts, and some run a compressed,
+weaker copy. "model@host" uses one host only: qwen/qwen4-35b-a3b@alibaba.
 """
 
 import logging
@@ -24,6 +27,7 @@ logger = logging.getLogger("hanziday-ai")
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 OPENROUTER = "https://openrouter.ai/api/v1"
 MAX_MESSAGES, MAX_MESSAGE_LENGTH = 12, 500
+STUCK = 20  # seconds; then the request is sent once more
 
 
 class TutorError(RuntimeError):
@@ -40,6 +44,16 @@ class Settings:
     api_key: str = field(repr=False)
     base_url: str = OPENROUTER
     seconds: int = 60  # for one request, all tool calls included
+
+    @property
+    def name(self) -> str:
+        """The model without its host."""
+        return self.model.partition("@")[0]
+
+    @property
+    def options(self) -> dict:
+        host = self.model.partition("@")[2]
+        return {"extra_body": {"provider": {"only": [host]}}} if host else {}
 
     @classmethod
     def from_env(cls, env_file: Path = ENV_FILE, model: str = "") -> "Settings | None":
@@ -79,7 +93,7 @@ class Tutor:
         if self.settings:
             try:
                 plan = checked(self.crew_for(learner).plan(), learner, self.course)
-                source = self.settings.model
+                source = self.settings.name
             except Exception as error:  # noqa: BLE001
                 # The model is outside of our control: whatever goes wrong there,
                 # the learner still gets a lesson.
@@ -97,7 +111,7 @@ class Tutor:
             raise TutorError("The tutor could not answer. Try again.") from error
         if not reply:
             raise TutorError("The tutor could not answer. Try again.")
-        return {"source": self.settings.model, "reply": reply}
+        return {"source": self.settings.name, "reply": reply}
 
     def crew_for(self, learner: Learner):
         # No usage reports to CrewAI. Set before the first import.
@@ -109,11 +123,12 @@ class Tutor:
         from tutor.crew import TutorCrew
 
         llm = LLM(
-            model=self.settings.model,
+            model=self.settings.name,
             base_url=self.settings.base_url,
             api_key=self.settings.api_key,
             custom_openai=True,
-            timeout=self.settings.seconds,
+            timeout=min(STUCK, self.settings.seconds),
             max_retries=1,
+            **self.settings.options,
         )
         return TutorCrew(learner, self.course, llm, self.settings.seconds)

@@ -38,7 +38,7 @@
     {"group": "words", "ask": "“Şemsiye” Çince nasıl denir?", "has": ["雨伞|伞", "sǎn"]},
     {"group": "words", "ask": "And which radical does its first character have?", "before": ["How do I say cup?", "杯子 (bēizi) means cup."], "has": ["木"]},
 
-    {"group": "language", "ask": "Why do people say ní hǎo and not nǐ hǎo?", "has": ["third|3rd|tone 3|3", "second|2nd|tone 2|2|rising"]},
+    {"group": "language", "ask": "Why do people say ní hǎo and not nǐ hǎo?", "has": ["third|3rd|tone 3|3", "second|2nd|tone 2|2|rising|rises"]},
     {"group": "language", "ask": "How do I pronounce 一 in 一个?", "has": ["yí"]},
     {"group": "language", "ask": "How do I pronounce 不 in 不是?", "has": ["bú"]},
     {"group": "language", "ask": "Is this correct? 我有二只猫。", "has": ["两只猫"]},

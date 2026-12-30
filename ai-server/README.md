@@ -283,7 +283,7 @@ screen of the app.
 Setup: `pip install -r requirements-tutor.txt`, then in `.env`:
 
 ```text
-TUTOR_MODEL=qwen/qwen4-35b-a3b
+TUTOR_MODEL=qwen/qwen4-35b-a3b@alibaba
 TUTOR_API_KEY=...
 TUTOR_BASE_URL=https://openrouter.ai/api/v1
 ```
@@ -297,8 +297,24 @@ question has a known answer, so no other model has to judge it. It also counts
 wrong pinyin, lesson steps the app cannot open, seconds and cost:
 
 ```powershell
-.venv\Scripts\python.exe compare_tutors.py --save answers.md
+.venv\Scripts\python.exe compare_tutors.py --repeat 3 --save answers.md
 ```
+
+Result of 2026-12-30, every question three times (qwen4-max once):
+
+| Model | Right | Plan steps the app can open | No answer | Time | 1,000 answers |
+|---|---|---|---|---|---|
+| **`qwen/qwen4-35b-a3b@alibaba`** (used) | 100/102 | 30/30 | 0 | 3.3 s | $0.13 |
+| `qwen/qwen4-35b-a3b`, any host | 97/102 | 28/28 | 3 | 2.7 s | $0.14 |
+| `qwen/qwen4-max` | 34/34 | 9/9 | 0 | 4.7 s | $2.85 |
+| `deepseek/deepseek-v4.1-flash@alibaba` | 102/102 | 34/34 | 0 | 2.6 s | $0.13 |
+| `anthropic/claude-haiku-5.5` | 102/102 | 33/33 | 0 | 3.0 s | $0.38 |
+| `meta/muse-ember-1.1` | 102/102 | 27/27 | 0 | 4.4 s | $0.76 |
+
+With one host all of them are good enough, and the small differences can be luck.
+OpenRouter passes an open model to many hosts; `@alibaba` keeps it on one. Without
+it, Qwen sometimes hung for a minute. All answers of the five models that were
+asked three times: [`docs/tutor-answers.md`](../docs/tutor-answers.md).
 
 **Privacy**: the app sends the words, scores and averages, but no name, login or
 photo. They go to the company that runs the model, and free models may use them

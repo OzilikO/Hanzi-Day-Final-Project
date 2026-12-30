@@ -17,7 +17,11 @@ MAX_ROUNDS = 8  # tool calls plus the answer
 
 class StepAnswer(BaseModel):
     kind: str = Field(description=f"one of: {', '.join(KINDS)}")
-    word: str = Field("", description="Chinese characters only; empty for review")
+    word: str = Field(
+        "",
+        description="the Chinese characters of the word, nothing else. Every kind "
+        "needs it, also find (the object to look for); only review has none",
+    )
     reason: str = Field(description="one short sentence for the learner")
 
 
