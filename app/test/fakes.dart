@@ -69,6 +69,10 @@ class FakeServers {
   final List<http.Request> requests = [];
   bool offline = false;
   bool tokenEnded = false;
+
+  /// The status of the tutor's answers: 200, or an error like 503.
+  int tutorStatus = 200;
+  List<Map<String, dynamic>> steps = [];
   final Map<String, dynamic> profile = {
     'username': 'ozan',
     'display_name': 'Ozan',
@@ -104,7 +108,7 @@ class FakeServers {
     'has_photo': false,
     'stage': stage,
     'strength': stage == 'new' ? 0 : 80,
-    'due': '2027-01-01T10:00:00+03:00',
+    'due': '2026-01-01T10:00:00+03:00', // in the past: always due
     'created': '2027-01-01T10:00:00+03:00',
     'intervals': {
       'again': '1 min',
@@ -168,6 +172,20 @@ class FakeServers {
         return http.Response.bytes([82, 73, 70, 70], 200);
       case 'GET /api/lesson':
         return json(lesson(request.url.queryParameters['word']!));
+      case 'POST /api/tutor/plan':
+        return json({
+          'source': 'test/model',
+          'topic': 'Kitchen',
+          'message': 'Let’s set the table!',
+          'steps': steps,
+        });
+      case 'POST /api/tutor/chat':
+        return tutorStatus == 200
+            ? json({
+                'source': 'test/model',
+                'reply': '你好 (nǐ hǎo) means hello.',
+              })
+            : json({'error': 'The tutor chat is off.'}, tutorStatus);
       case 'POST /api/pronunciation':
         return json({
           'word': '苹果',

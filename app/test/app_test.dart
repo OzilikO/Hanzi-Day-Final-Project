@@ -201,6 +201,82 @@ void main() {
     ]);
   });
 
+  testWidgets('tutor: the plan opens the right screens', (tester) async {
+    Map<String, dynamic> step(String kind, [String word = '']) => {
+      'kind': kind,
+      'word': word,
+      'pinyin': 'bēizi',
+      'english': 'cup',
+      'reason': 'Because of $kind.',
+    };
+    final app = TestApp(token: 'secret')..servers.words = [cup];
+    app.servers.steps = [step('review'), step('speak', '杯子')];
+    await app.start(tester);
+
+    final sent = jsonDecode(app.servers.last('/api/tutor/plan').body) as Map;
+    final learner = sent['learner'] as Map;
+    expect((learner['words'] as List).single['han'], '杯子');
+    expect(learner['hardest'], ['杯子']);
+    expect(jsonEncode(sent), isNot(contains('Ozan'))); // no name
+
+    await tapOn(tester, find.text('Say 杯子'));
+    expect(find.byTooltip('Record'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tapOn(tester, find.text('Review your words'));
+    expect(find.text('Show the answer'), findsOneWidget);
+  });
+
+  testWidgets('tutor: finished steps disappear', (tester) async {
+    Map<String, dynamic> step(String kind, String word) => {
+      'kind': kind,
+      'word': word,
+      'pinyin': '',
+      'english': '',
+      'reason': 'Because.',
+    };
+    final app = TestApp(token: 'secret')
+      ..servers.words = [
+        {...cup, 'due': '2100-01-01T10:00:00+03:00'},
+      ];
+    app.servers.steps = [
+      step('review', ''), // nothing is due
+      step('find', '杯子'), // already in the notebook
+      step('write', '书'), // deleted meanwhile
+    ];
+    await app.start(tester);
+    expect(find.text('Review your words'), findsNothing);
+    expect(find.text('Find 杯子'), findsNothing);
+    expect(find.text('Write 书'), findsNothing);
+
+    app.servers.steps = [step('speak', '杯子')];
+    await tapOn(tester, find.text('All done! Plan the next lesson'));
+    expect(find.text('Say 杯子'), findsOneWidget);
+  });
+
+  testWidgets('tutor: ask a question', (tester) async {
+    final app = TestApp(token: 'secret')..servers.words = [cup];
+    await app.start(tester);
+    await tapOn(tester, find.text('Ask the tutor'));
+
+    // When it fails, the question is not lost.
+    app.servers.tutorStatus = 503;
+    await tester.enterText(find.byType(TextField), 'What is hello?');
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('The tutor chat is off.'), findsOneWidget);
+    expect(find.text('What is hello?'), findsOneWidget);
+
+    app.servers.tutorStatus = 200;
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('你好 (nǐ hǎo) means hello.'), findsOneWidget);
+    final sent = jsonDecode(app.servers.last('/api/tutor/chat').body) as Map;
+    expect(sent['messages'], [
+      {'role': 'user', 'content': 'What is hello?'},
+    ]);
+  });
+
   testWidgets('profile: change it, then log out', (tester) async {
     final app = TestApp(token: 'secret');
     await app.start(tester);

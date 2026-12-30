@@ -16,7 +16,10 @@ import 'package:hanziday/services/ai_api.dart';
 import 'package:hanziday/services/api_client.dart';
 import 'package:hanziday/services/cloud_api.dart';
 import 'package:hanziday/services/device_store.dart';
+import 'package:hanziday/state/app_state.dart';
 import 'package:hanziday/ui/strokes.dart';
+
+import '../test/fakes.dart';
 
 Matcher refusedWith(int status) =>
     throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', status));
@@ -108,6 +111,50 @@ void main() {
     await cloud.deleteAccount(password);
     await expectLater(cloud.logIn(username, password), refusedWith(401));
   }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('the tutor plans with the real words of a learner', () async {
+    final random = Random.secure();
+    final password = base64Url.encode(
+      List.generate(18, (_) => random.nextInt(256)),
+    );
+    final state = AppState(
+      store: FakeStore(),
+      cloud: CloudApi(baseUrl: cloud.baseUrl),
+      ai: ai,
+      voice: FakeVoice(),
+      handwriting: FakeHandwriting(),
+    );
+    await state.signUp(
+      username: 'live-${random.nextInt(1 << 32)}',
+      password: password,
+      displayName: '',
+      level: 'beginner',
+      avatar: 'tiger',
+    );
+    await state.loadPlan();
+    expect(state.planError, isNull);
+    expect(state.stepsToDo, isNotEmpty);
+    expect(state.stepsToDo.every((step) => step.kind == 'find'), isTrue);
+
+    final photo = await File('../ai-server/tests/data/cup.jpg').readAsBytes();
+    final cup = (await ai.recognize(photo)).first;
+    final word = await state.saveWord(cup, photo: photo);
+    expect(state.stepsToDo.where((step) => step.word == cup.han), isEmpty);
+
+    // Another word is not a bad score for this one, but no score.
+    await expectLater(
+      ai.checkPronunciation(cup.han, await ai.speak('苹果')),
+      refusedWith(422),
+    );
+
+    await state.loadPlan();
+    expect(state.planError, isNull);
+    expect(state.stepsToDo.map((step) => step.kind), contains('review'));
+    await state.cloud.review(word.id, 'easy');
+    await state.refresh();
+    expect(state.stepsToDo.map((step) => step.kind), isNot(contains('review')));
+    await state.cloud.deleteAccount(password);
+  }, timeout: const Timeout(Duration(minutes: 4)));
 
   test('every word has a lesson that can be drawn', () async {
     final words = jsonDecode(

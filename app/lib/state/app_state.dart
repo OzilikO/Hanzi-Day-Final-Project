@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/profile.dart';
 import '../models/results.dart';
+import '../models/tutor.dart';
 import '../models/word.dart';
 import '../services/ai_api.dart';
 import '../services/api_client.dart';
@@ -35,6 +36,10 @@ class AppState extends ChangeNotifier {
 
   /// Why the words could not be loaded; null when all is well.
   String? error;
+
+  TutorPlan? plan;
+  String? planError;
+  bool planning = false;
 
   /// On start: continue with the saved login, if there is one.
   Future<void> start() async {
@@ -99,6 +104,9 @@ class AppState extends ChangeNotifier {
     progress = null;
     words = const [];
     error = null;
+    plan = null;
+    planError = null;
+    planning = false;
     session = Session.loggedOut;
     notifyListeners();
   }
@@ -150,6 +158,77 @@ class AppState extends ChangeNotifier {
   }
 
   SavedWord? wordById(int id) => words.where((w) => w.id == id).firstOrNull;
+
+  SavedWord? wordByHan(String han) =>
+      words.where((w) => w.han == han).firstOrNull;
+
+  /// The steps of the plan that are still to do. A step is over when the word
+  /// was found, nothing is due any more, or its word was deleted.
+  List<TutorStep> get stepsToDo {
+    final now = DateTime.now();
+    return [
+      for (final step in plan?.steps ?? const <TutorStep>[])
+        if (switch (step.kind) {
+          'review' => words.any((word) => !word.due.isAfter(now)),
+          'find' => wordByHan(step.word) == null,
+          _ => wordByHan(step.word) != null,
+        })
+          step,
+    ];
+  }
+
+  /// Ask the tutor for the next lesson.
+  Future<void> loadPlan() async {
+    if (planning || profile == null || progress == null) return;
+    final token = cloud.token;
+    planning = true;
+    planError = null;
+    notifyListeners();
+    TutorPlan? loaded;
+    String? problem;
+    try {
+      loaded = await ai.tutorPlan(_learner());
+    } on ApiException catch (failure) {
+      problem = failure.message;
+    }
+    if (cloud.token != token) return; // another learner now
+    plan = loaded ?? plan;
+    planError = problem;
+    planning = false;
+    notifyListeners();
+  }
+
+  Future<String> askTutor(List<ChatMessage> messages) =>
+      ai.tutorChat(_learner(), messages);
+
+  /// What the tutor may know: words and numbers, but no name and no photos.
+  Map<String, Object?> _learner() {
+    final now = DateTime.now();
+    return {
+      'level': Profile.levels[profile!.level] ?? profile!.level,
+      'daily_goal': profile!.dailyGoal,
+      'practised_today': progress!.practisedToday,
+      'writing_average': progress!.writingAverage,
+      'pronunciation_average': progress!.pronunciationAverage,
+      'hardest': [for (final id in progress!.hardest) ?wordById(id)?.han],
+      'interests': [
+        for (final (category, count) in progress!.interests)
+          {'category': category, 'count': count},
+      ],
+      'words': [
+        for (final word in words)
+          {
+            'han': word.han,
+            'pinyin': word.pinyin,
+            'english': word.english,
+            'category': word.category,
+            'stage': word.stage,
+            'strength': word.strength,
+            'due': !word.due.isAfter(now),
+          },
+      ],
+    };
+  }
 
   /// Play a word or sentence with the native voice.
   Future<void> speak(String text) async => voice.play(await ai.speak(text));

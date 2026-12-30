@@ -6,6 +6,7 @@ import 'capture.dart';
 import 'profile_page.dart';
 import 'review_page.dart';
 import 'theme.dart';
+import 'tutor_card.dart';
 import 'widgets.dart';
 import 'word_page.dart';
 
@@ -86,6 +87,8 @@ class TodayTab extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        const TutorCard(),
         const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: () => captureWord(context),

@@ -5,14 +5,14 @@ Flutter app (Android). It needs both servers:
 | Server | Default address | What the app uses it for |
 |---|---|---|
 | [`cloud-server/`](../cloud-server) (Django) | `http://192.168.1.39:8000` | account, profile, words, reviews, progress |
-| [`ai-server/`](../ai-server) (Flask) | `http://192.168.1.39:5000` | photo → word, lesson, voice, pronunciation |
+| [`ai-server/`](../ai-server) (Flask) | `http://192.168.1.39:5000` | photo → word, lesson, voice, pronunciation, tutor |
 
 Handwriting is read on the phone (Google ML Kit digital ink). Its Chinese model
 is downloaded the first time, so that needs internet once.
 
 ## Screens
 
-Sign up / log in → **Today** (reviews, daily goal), **Capture** (photo →
+Sign up / log in → **Today** (reviews, daily goal, the tutor's plan and chat), **Capture** (photo →
 word), **Words** (notebook), **Progress**. Every word has a lesson: measure
 word, example sentence, characters with stroke order, *Say it* and *Write it*.
 

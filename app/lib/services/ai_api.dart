@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/lesson.dart';
 import '../models/results.dart';
+import '../models/tutor.dart';
 import '../models/word.dart';
 import 'api_client.dart';
 
@@ -12,6 +13,9 @@ class AiApi extends ApiClient {
   AiApi({required super.baseUrl, super.client}) : super(name: 'the AI server');
 
   static const _slow = Duration(seconds: 40);
+
+  /// The tutor looks several things up before it answers.
+  static const _agent = Duration(seconds: 90);
 
   /// The voice does not change, so a word is fetched only once.
   final Map<String, Uint8List> _voices = {};
@@ -42,6 +46,32 @@ class AiApi extends ApiClient {
     query: {'word': text},
     timeout: _slow,
   )).bodyBytes;
+
+  /// [learner] is the learner's words and progress, without a name.
+  Future<TutorPlan> tutorPlan(Map<String, Object?> learner) async =>
+      TutorPlan.fromJson(
+        ApiClient.decode(
+          await json(
+            'POST',
+            '/api/tutor/plan',
+            body: {'learner': learner},
+            timeout: _agent,
+          ),
+        ),
+      );
+
+  Future<String> tutorChat(
+    Map<String, Object?> learner,
+    List<ChatMessage> messages,
+  ) async {
+    final response = await json(
+      'POST',
+      '/api/tutor/chat',
+      body: {'learner': learner, 'messages': messages},
+      timeout: _agent,
+    );
+    return ApiClient.decode<Map<String, dynamic>>(response)['reply'] as String;
+  }
 
   Future<PronunciationResult> checkPronunciation(
     String word,
