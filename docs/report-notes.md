@@ -216,3 +216,19 @@ answer in `docs/tutor-answers.md`.
   (Muse, in two of the earlier rounds). So a learner should not trust every word of
   the chat; the lessons themselves come from our checked word list.
 - Chosen: Qwen on Alibaba's servers, a small open model from a Chinese company.
+
+## 8. Writing characters in the air (2026-12-30)
+
+- Models: MediaPipe's gesture recognizer (hand points and gestures, two hands) and
+  Google ML Kit digital ink, both ready-made and on the phone.
+- The problem: nothing in the air says where a stroke starts and ends. Looked at: a
+  pinch (fingers can hide each other from the camera), another hand shape of the
+  writing hand (changing it moves the finger tip), and a button. Chosen: two hands.
+  One index finger draws, the other hand is the button (closed = pen down).
+- First test without a person: a film made from photos of hands that follow the
+  strokes of 人, 刀 and 书, with the button hand closing and opening. The real hand
+  model saw both hands in all 489 pictures; the app found the right number of
+  strokes (2, 2, 4), on average within 1% of the square's width of the true line.
+  This is an easy case: clean background, no blur, always the same hand shape.
+- Still to measure with a real hand: the same ten characters on the screen and in the
+  air, how many the handwriting model reads correctly.

@@ -56,4 +56,10 @@ flutter {
 dependencies {
     // Runs the photo model on the phone (detector/PhotoDetector.kt).
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
+    // Writing in the air: the front camera and MediaPipe's hand model (HandCamera.kt).
+    val camera = "1.7.0"
+    implementation("androidx.camera:camera-core:$camera")
+    implementation("androidx.camera:camera-camera2:$camera")
+    implementation("androidx.camera:camera-lifecycle:$camera")
+    implementation("com.google.mediapipe:tasks-vision:1.5.0")
 }

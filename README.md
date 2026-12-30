@@ -24,7 +24,7 @@ Ozan İnan, Izmir Institute of Technology.
 | 5 | Azure AI Speech | `ai-server/pronunciation/` |
 | 6 | Docker | `cloud-server/Dockerfile`, `compose.yaml` |
 | 7 | PyTorch, comparing models side by side | `ai-server/compare_models.py` and its page `/compare` |
-| 8 | MediaPipe | object detection in `ai-server/recognition/`; hands and face planned |
+| 8 | MediaPipe | object detection in `ai-server/recognition/`; hands for writing in the air in `app/`; face planned |
 | 9 | Hugging Face Transformers | speech models in `ai-server/pronunciation/`, detectors in `ai-server/recognition/` and on the phone (`app/`, measured in `phone-benchmark/`) |
 | 10 | Flutter + Flask + Django | `app/`, `ai-server/`, `cloud-server/` |
 | 11 | CI/CD, semantic versioning | `.github/workflows/`, `release.config.js` |

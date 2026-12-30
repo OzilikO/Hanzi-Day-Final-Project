@@ -1,7 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Talk to the two servers. -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Record the pronunciation. (Photos are taken by the camera app.) -->
+    <!-- Writing in the air. (Photos are taken by the camera app.) -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera.front" android:required="false"/>
+    <!-- Record the pronunciation. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 
     <!-- usesCleartextTraffic: on the home network the servers are reached with

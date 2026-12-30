@@ -33,8 +33,7 @@ void main() {
   });
   tearDown(() => folder.deleteSync(recursive: true));
 
-  File modelFile() =>
-      File('${folder.path}/${RtDetrModel.sha256Hex.substring(0, 12)}.onnx');
+  File modelFile() => File('${folder.path}/${RtDetrModel.file.name}');
 
   test('three words with their scores; the model is loaded once', () async {
     modelFile().writeAsBytesSync([0]);
@@ -61,7 +60,7 @@ void main() {
     final model = RtDetrModel(
       client: MockClient((request) async {
         requests++;
-        expect(request.url, RtDetrModel.source);
+        expect(request.url, Uri.parse(RtDetrModel.file.url));
         return http.Response('not the model', 200);
       }),
       folder: folder,

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -7,6 +8,7 @@ import 'package:hanziday/services/ai_api.dart';
 import 'package:hanziday/services/cloud_api.dart';
 import 'package:hanziday/services/device_store.dart';
 import 'package:hanziday/models/word.dart';
+import 'package:hanziday/services/hands.dart';
 import 'package:hanziday/services/handwriting.dart';
 import 'package:hanziday/services/photo_model.dart';
 import 'package:hanziday/services/voice.dart';
@@ -64,6 +66,14 @@ class FakeHandwriting implements HandwritingRecognizer {
     this.strokes = strokes;
     return answer;
   }
+}
+
+class FakeHandCamera implements HandCamera {
+  final pictures = StreamController<HandsPicture>.broadcast(sync: true);
+
+  @override
+  Stream<HandsPicture> watch({void Function(double part)? onDownload}) =>
+      pictures.stream;
 }
 
 class FakePhotoModel implements PhotoModel {
@@ -277,6 +287,7 @@ class TestApp {
       voice: voice,
       handwriting: handwriting,
       photoModel: photoModel,
+      handCamera: handCamera,
     );
   }
 
@@ -285,6 +296,7 @@ class TestApp {
   final voice = FakeVoice();
   final handwriting = FakeHandwriting();
   final photoModel = FakePhotoModel();
+  final handCamera = FakeHandCamera();
   late final AppState state;
 
   /// Start on a small phone (360 x 640), where layouts overflow first.

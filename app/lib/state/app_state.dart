@@ -8,6 +8,7 @@ import '../services/ai_api.dart';
 import '../services/api_client.dart';
 import '../services/cloud_api.dart';
 import '../services/device_store.dart';
+import '../services/hands.dart';
 import '../services/handwriting.dart';
 import '../services/photo_model.dart';
 import '../services/voice.dart';
@@ -23,6 +24,7 @@ class AppState extends ChangeNotifier {
     required this.voice,
     required this.handwriting,
     required this.photoModel,
+    required this.handCamera,
   });
 
   final DeviceStore store;
@@ -31,6 +33,7 @@ class AppState extends ChangeNotifier {
   final Voice voice;
   final HandwritingRecognizer handwriting;
   final PhotoModel photoModel;
+  final HandCamera handCamera;
 
   Session session = Session.loading;
   Profile? profile;

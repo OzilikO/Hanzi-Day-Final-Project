@@ -124,6 +124,7 @@ void main() {
       voice: FakeVoice(),
       handwriting: FakeHandwriting(),
       photoModel: FakePhotoModel(),
+      handCamera: FakeHandCamera(),
     );
     await state.signUp(
       username: 'live-${random.nextInt(1 << 32)}',

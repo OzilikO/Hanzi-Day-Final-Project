@@ -7,6 +7,7 @@ import '../models/lesson.dart';
 import '../models/word.dart';
 import '../services/handwriting.dart';
 import '../state/app_state.dart';
+import 'air_square.dart';
 import 'strokes.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -54,7 +55,8 @@ class WritingResult {
   };
 }
 
-/// Write the characters of a word one after the other with the finger.
+/// Write the characters of a word one after the other: with the finger on the
+/// screen, or in the air in front of the camera.
 class WritingPage extends StatefulWidget {
   const WritingPage({super.key, required this.word, required this.characters});
 
@@ -73,6 +75,7 @@ class _WritingPageState extends State<WritingPage> {
   bool _hint = true;
   bool _busy = false;
   bool _saved = false;
+  bool _inTheAir = false;
   int? _pointer; // the finger that writes; a second one is ignored
 
   CharacterInfo get _character => widget.characters[_index];
@@ -194,7 +197,38 @@ class _WritingPageState extends State<WritingPage> {
             ],
           ),
           const SizedBox(height: 12),
-          _square(shapes),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(
+                value: false,
+                icon: Icon(Icons.touch_app_outlined),
+                label: Text('On the screen'),
+              ),
+              ButtonSegment(
+                value: true,
+                icon: Icon(Icons.back_hand_outlined),
+                label: Text('In the air'),
+              ),
+            ],
+            selected: {_inTheAir},
+            onSelectionChanged: _checked || _busy
+                ? null
+                : (choice) => setState(() {
+                    _inTheAir = choice.single;
+                    _pointer = null;
+                    _ink.clear();
+                  }),
+          ),
+          const SizedBox(height: 12),
+          if (_inTheAir)
+            AirSquare(
+              paper: _paper(shapes),
+              writing: !_checked && !_busy,
+              onPoint: (point, {required newStroke}) =>
+                  _add(point, 1, newStroke: newStroke),
+            )
+          else
+            _square(shapes),
           const SizedBox(height: 12),
           if (!_checked) ...[
             Row(
@@ -261,6 +295,13 @@ class _WritingPageState extends State<WritingPage> {
   }
 
   /// The hint shows the character in gray and the next stroke in red.
+  StrokePainter _paper(StrokeShapes shapes) => StrokePainter(
+    shapes: shapes,
+    guide: _hint || _checked,
+    highlight: _hint && !_checked ? _ink.length : null,
+    ink: _ink,
+  );
+
   Widget _square(StrokeShapes shapes) => AspectRatio(
     aspectRatio: 1,
     child: LayoutBuilder(
@@ -302,12 +343,7 @@ class _WritingPageState extends State<WritingPage> {
               child: Semantics(
                 label: 'Writing area for ${_character.han}',
                 child: CustomPaint(
-                  painter: StrokePainter(
-                    shapes: shapes,
-                    guide: _hint || _checked,
-                    highlight: _hint && !_checked ? _ink.length : null,
-                    ink: _ink,
-                  ),
+                  painter: _paper(shapes),
                   size: Size.square(size),
                 ),
               ),

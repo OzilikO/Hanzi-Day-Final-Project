@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'services/ai_api.dart';
 import 'services/cloud_api.dart';
 import 'services/device_store.dart';
+import 'services/hands.dart';
 import 'services/handwriting.dart';
 import 'services/photo_model.dart';
 import 'services/voice.dart';
@@ -23,6 +24,7 @@ void main() {
     voice: PhoneVoice(),
     handwriting: MlKitHandwriting(),
     photoModel: RtDetrModel(),
+    handCamera: MediaPipeHands(),
   );
   state.start();
   runApp(HanziDayApp(state: state));

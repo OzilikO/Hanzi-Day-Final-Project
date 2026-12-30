@@ -7,7 +7,7 @@ Flutter app (Android). It needs both servers:
 | [`cloud-server/`](../cloud-server) (Django) | `http://192.168.1.39:8000` | account, profile, words, reviews, progress |
 | [`ai-server/`](../ai-server) (Flask) | `http://192.168.1.39:5000` | lesson, voice, pronunciation, tutor (and photo → word as a backup) |
 
-Two ready-made models run on the phone itself. Each is downloaded the first time,
+Three ready-made models run on the phone itself. Each is downloaded the first time,
 so that needs internet once:
 
 - **Photo → word**: RT-DETRv2 (Hugging Face, 41 MB) with ONNX Runtime, about half
@@ -15,6 +15,19 @@ so that needs internet once:
   the phone; a photo is sent only when the word is saved, or to the AI server when
   the model does not work. Measured in [`phone-benchmark/`](../phone-benchmark).
 - **Handwriting**: Google ML Kit digital ink.
+- **Hands**: MediaPipe's gesture recognizer (8 MB) on the front camera, for
+  writing in the air. The pictures are not stored or sent.
+
+### Writing in the air
+
+*Write it* → *In the air*. Stand the phone on the desk and show both hands. The
+index finger of one hand is the pen. The other hand is the button: closed, the pen
+is down; open, it is up. The arrows button swaps the hands.
+
+`HandCamera.kt` only reports the 21 points and the gesture of each hand;
+`lib/services/air_pen.dart` decides which hand is which, when the pen is down, and
+smooths the line (1 euro filter). The handwriting model then reads the strokes like
+those from the screen.
 
 ## Screens
 
@@ -42,7 +55,7 @@ flutter run --dart-define=AI_URL=http://192.168.1.50:5000 --dart-define=CLOUD_UR
 | Folder | What is in it |
 |---|---|
 | `lib/models` | data from the servers |
-| `lib/services` | everything outside the app: servers, storage, microphone, photo and handwriting models |
+| `lib/services` | everything outside the app: servers, storage, microphone, camera, the models on the phone |
 | `lib/state` | `AppState` (provider): login, profile, words |
 | `lib/ui` | the screens |
 
