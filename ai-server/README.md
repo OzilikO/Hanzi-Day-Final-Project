@@ -30,6 +30,8 @@ local network (`http://192.168.x.x:5000`), like Backend server 1 of Mini Project
 | `GET` | `/api/word?word=老师` | Pinyin and the tones to say (after tone sandhi) |
 | `GET` | `/demo` | A web page to try the pronunciation check from the browser |
 | `GET` | `/session` | Recording session: 50 cards a native speaker reads to build a test set |
+| `GET` | `/api/recordings/<name>` | One saved recording (only on the server's computer) |
+| `GET` | `/api/session/recordings.zip?speaker=Teacher` | All cards of a speaker, to send to a teacher (same) |
 | `GET` | `/api/session?speaker=Teacher` | The session cards, which ones this speaker already recorded, and every saved speaker |
 
 Choose a model with `?model=efficientdet_lite2`; without it the default model is used.
@@ -197,7 +199,12 @@ syllable in red on mistake cards) and buttons to hear the correct version and
 the mistake. After each recording the page shows, per syllable, the tone on
 the card and the tone the app heard, with a reminder that the app can be
 wrong and that a card should only be recorded again for noise or the wrong
-word. Keys: space = record / stop, D = next card, S = previous card.
+word. Keys: space = record / stop, P = play your recording, D = next card,
+S = previous card.
+**Download my recordings (ZIP)** gives all cards of the speaker as files like
+`23 老师 lǎo shì (mistake on purpose).wav`, to send them to a teacher. Recordings
+can be played and downloaded only on the computer of the server, not from the
+Wi-Fi.
 The start screen lists everyone who has saved cards; click a name to continue
 as that person.
 A new take replaces the earlier one (it is marked `discarded` in

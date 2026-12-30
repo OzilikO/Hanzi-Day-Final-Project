@@ -8,13 +8,16 @@ numbers, and the recordings become a test set for evaluate_recordings.py.
 The cards are in session_tasks.json, so words can be added without code.
 """
 
+import io
 import json
+import zipfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from pypinyin import Style, lazy_pinyin
 from pypinyin.contrib.tone_convert import to_tone
 
+from .attempts import Attempt
 from .syllables import NEUTRAL, syllables_for
 
 TASKS_FILE = Path(__file__).with_name("session_tasks.json")
@@ -110,3 +113,26 @@ def load_tasks(path: Path = TASKS_FILE) -> list[Task]:
     if len(set(ids)) != len(ids):
         raise ValueError("Every card needs its own id")
     return tasks
+
+
+def recordings_zip(
+    attempts: list[Attempt], tasks: list[Task], speaker: str
+) -> bytes | None:
+    """The speaker's cards as sound files that a teacher can read by name:
+    "23 老师 lǎo shì (mistake on purpose).wav". None if there are none."""
+    recorded = {
+        a.meta.get("task"): a for a in attempts if a.meta.get("speaker") == speaker
+    }
+    buffer = io.BytesIO()
+    count = 0
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for number, task in enumerate(tasks, start=1):
+            attempt = recorded.get(task.id)
+            if attempt is None:
+                continue
+            extra = " (mistake on purpose)" if task.mistake else ""
+            extra += " (fast)" if task.speed == "fast" else ""
+            said = " ".join(task.say)
+            archive.writestr(f"{number:02} {task.word} {said}{extra}.wav", attempt.wav)
+            count += 1
+    return buffer.getvalue() if count else None

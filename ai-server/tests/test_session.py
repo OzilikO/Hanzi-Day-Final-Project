@@ -1,7 +1,9 @@
 """Tests for the recording session: the cards, the /session page and API,
 and the evaluation split by section / boundary / speaker."""
 
+import io
 import json
+import zipfile
 
 import pytest
 from test_pronunciation import FakeAssessor, make_client, post_audio, recording
@@ -137,6 +139,46 @@ def test_bad_card_requests(tmp_path, card, word):
     assert response.status_code == 400
     assert assessor.calls == []
     assert list(tmp_path.iterdir()) == []
+
+
+def test_play_a_recording(tmp_path):
+    client = make_client(FakeAssessor("pingguo_correct"), tmp_path)
+    saved = post_card(client, "b-pingguo", "苹果", "pingguo_correct").get_json()[
+        "saved"
+    ]
+    response = client.get(f"/api/recordings/{saved}")
+    assert response.mimetype == "audio/wav"
+    assert response.data == (tmp_path / saved / "audio.wav").read_bytes()
+    for name in ("nothing", "..", "..%2F..%2F.env"):
+        assert client.get(f"/api/recordings/{name}").status_code == 404
+
+
+def test_download_the_recordings_of_one_speaker(tmp_path):
+    client = make_client(FakeAssessor("pingguo_guo_tone1"), tmp_path)
+    post_card(client, "c-pingguo-21", "苹果", "pingguo_guo_tone1", speaker="Ozan")
+    post_card(client, "b-pingguo", "苹果", "pingguo_correct", speaker="Ozan")
+    post_card(client, "e-pingguo", "苹果", "pingguo_correct", speaker="Teacher")
+    response = client.get("/api/session/recordings.zip?speaker=Ozan")
+    assert "HanziDay Ozan.zip" in response.headers["Content-Disposition"]
+    names = zipfile.ZipFile(io.BytesIO(response.data)).namelist()
+    assert [name[3:] for name in names] == [
+        "苹果 píng guǒ.wav",
+        "苹果 píng guō (mistake on purpose).wav",
+    ]
+    assert client.get("/api/session/recordings.zip?speaker=X").status_code == 404
+
+
+def test_other_computers_get_no_recordings(tmp_path):
+    client = make_client(FakeAssessor("pingguo_correct"), tmp_path)
+    saved = post_card(client, "b-pingguo", "苹果", "pingguo_correct").get_json()[
+        "saved"
+    ]
+    phone = {"REMOTE_ADDR": "192.168.1.50"}
+    for path in (
+        f"/api/recordings/{saved}",
+        "/api/session/recordings.zip?speaker=Teacher",
+    ):
+        assert client.get(path, environ_base=phone).status_code == 403
 
 
 def test_speak_with_tones(tmp_path):

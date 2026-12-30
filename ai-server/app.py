@@ -23,17 +23,28 @@ local IP address (http://192.168.x.x:5000):
     GET  /demo            -> a web page to try the pronunciation check
     GET  /session         -> guided recording session (50 cards) for a test set
     GET  /api/session?speaker=Teacher -> the cards and which are recorded
+    GET  /api/recordings/<name> -> one saved recording (only on this computer)
+    GET  /api/session/recordings.zip?speaker=Teacher -> all of a speaker's
+                             cards, to send them to a teacher (same)
 
 Run it with:  python app.py   (or .\\run.ps1)
 """
 
 import importlib.util
+import io
 import logging
 import os
 import time
 from pathlib import Path
 
-from flask import Flask, Response, jsonify, request, send_from_directory
+from flask import (
+    Flask,
+    Response,
+    jsonify,
+    request,
+    send_file,
+    send_from_directory,
+)
 from werkzeug.exceptions import HTTPException
 
 from lessons.lesson import LessonBook
@@ -48,7 +59,7 @@ from pronunciation.audio import BadAudio, load_audio, to_wav
 from pronunciation.azure import AzureAssessor, AzureError
 from pronunciation.ensemble import Listener
 from pronunciation.grader import NoSpeech
-from pronunciation.session import Task, load_tasks, sapi_phonemes
+from pronunciation.session import Task, load_tasks, recordings_zip, sapi_phonemes
 from pronunciation.syllables import syllables_for
 from recognition.base import Recognizer
 from recognition.images import BadImage, load_image
@@ -498,6 +509,37 @@ def create_app(
                     for name, cards in sorted(cards_by_speaker.items())
                 ],
             }
+        )
+
+    def only_this_computer():
+        """Voices are personal: the phones on the Wi-Fi must not get them."""
+        if request.remote_addr not in ("127.0.0.1", "::1"):
+            return error("Recordings can be opened only on the server itself.", 403)
+        return None
+
+    @app.get("/api/recordings/<name>")
+    def one_recording(name):
+        if problem := only_this_computer():
+            return problem
+        # Looked up in the list, so the name can't lead to another folder.
+        for attempt in load_attempts(recordings_dir):
+            if attempt.folder.name == name:
+                return Response(attempt.wav, mimetype="audio/wav")
+        return error("This recording does not exist.", 404)
+
+    @app.get("/api/session/recordings.zip")
+    def session_zip():
+        if problem := only_this_computer():
+            return problem
+        speaker = clean_speaker(request.args.get("speaker"))
+        data = recordings_zip(load_attempts(recordings_dir), tasks, speaker)
+        if data is None:
+            return error(f"There are no recordings of '{speaker}'.", 404)
+        return send_file(
+            io.BytesIO(data),
+            mimetype="application/zip",
+            as_attachment=True,
+            download_name=f"HanziDay {speaker}.zip",
         )
 
     return app

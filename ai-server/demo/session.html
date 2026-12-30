@@ -78,6 +78,7 @@
     <ol class="steps">
       <li>Read the card. If you like, press ▶ to hear an example.</li>
       <li>Press <b>Record</b>, say the word once, press <b>Stop</b> (or press the space bar twice).</li>
+      <li>To hear yourself, press <b>Play recording</b> (or the <b>P</b> key).</li>
       <li>Press <b>Next card</b> (or the <b>D</b> key; <b>S</b> goes back).</li>
     </ol>
     <div class="warning">
@@ -113,7 +114,10 @@
         <button id="listen-correct">▶ Correct version</button>
         <button id="listen-mistake" hidden>▶ This mistake</button>
       </div>
-      <div class="row center"><button id="record" class="primary">● Record</button></div>
+      <div class="row center">
+        <button id="record" class="primary">● Record</button>
+        <button id="play-recording" hidden>▶ Play recording <span class="muted">(P)</span></button>
+      </div>
       <div id="status"></div>
       <div id="verdict" hidden></div>
     </div>
@@ -126,12 +130,14 @@
       <ol id="list"></ol>
     </details>
     <p class="muted" style="margin-top:18px">Speaker: <span id="speaker-name"></span> ·
-      <a href="#" id="change-speaker">change</a></p>
+      <a href="#" id="change-speaker">change</a> ·
+      <a class="download" hidden>Download my recordings (ZIP)</a></p>
   </section>
 
   <section id="finished" class="card" hidden>
     <h2 style="margin-top:0">All cards are recorded. Thank you!</h2>
     <p>You can close this page. To listen to or redo a card, open the list below a card.</p>
+    <p><a class="download">Download my recordings (ZIP)</a>, for example to send them to a teacher.</p>
     <button id="back">Back to the cards</button>
   </section>
 </main>
@@ -212,12 +218,23 @@ function show() {
   $("note").textContent = t.note;
   $("listen-mistake").hidden = !t.mistake;
   $("verdict").hidden = true;
+  player.pause();
   setStatus(recorded[t.id] ? "Recorded ✓ (recording again replaces it)" : "");
   $("record").textContent = recorded[t.id] ? "● Record again" : "● Record";
   $("prev").disabled = index === 0;
   $("next").innerHTML = (index === tasks.length - 1 ? "Finish" : "Next card →") + ' <span class="muted">(D)</span>';
   $("speaker-name").textContent = speaker;
+  showSaved();
   renderList();
+}
+
+/** The buttons that need a saved recording. */
+function showSaved() {
+  $("play-recording").hidden = !recorded[tasks[index].id];
+  for (const link of document.querySelectorAll("a.download")) {
+    link.hidden = !tasks.some((t) => recorded[t.id]);
+    link.href = `/api/session/recordings.zip?speaker=${encodeURIComponent(speaker)}`;
+  }
 }
 
 function renderList() {
@@ -240,15 +257,37 @@ function setStatus(text, isError = false) {
   $("status").className = isError ? "error" : "";
 }
 
-async function play(tones) {
-  const t = tasks[index];
-  const query = `word=${encodeURIComponent(t.word)}` + (tones ? `&tones=${tones}` : "");
-  const response = await fetch(`/api/speak?${query}`);
-  if (!response.ok) return setStatus((await response.json()).error, true);
-  new Audio(URL.createObjectURL(await response.blob())).play();
+// One player for everything, so two sounds never play at the same time.
+const player = new Audio();
+
+async function play(url) {
+  if (busy || HanziRecorder.isRecording()) return;  // it would be recorded too
+  const card = index;
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return setStatus((await response.json()).error, true);
+    const sound = await response.blob();
+    if (card !== index || busy || HanziRecorder.isRecording()) return;
+    URL.revokeObjectURL(player.src);
+    player.src = URL.createObjectURL(sound);
+    await player.play();
+  } catch (e) {
+    if (e.name !== "AbortError") setStatus("Could not play it: " + e.message, true);
+  }
 }
-$("listen-correct").addEventListener("click", () => play(null));
-$("listen-mistake").addEventListener("click", () => play(tasks[index].said.join("")));
+
+function playExample(tones) {
+  const word = encodeURIComponent(tasks[index].word);
+  play(`/api/speak?word=${word}` + (tones ? `&tones=${tones}` : ""));
+}
+
+function playRecording() {
+  const saved = recorded[tasks[index].id];
+  if (saved) play(`/api/recordings/${encodeURIComponent(saved)}`);
+}
+$("listen-correct").addEventListener("click", () => playExample(null));
+$("listen-mistake").addEventListener("click", () => playExample(tasks[index].said.join("")));
+$("play-recording").addEventListener("click", playRecording);
 
 async function toggleRecording() {
   if (busy) return;
@@ -256,6 +295,7 @@ async function toggleRecording() {
     $("record").classList.remove("on");
     return send(HanziRecorder.stop());
   }
+  player.pause();
   try {
     await HanziRecorder.start();
     $("record").textContent = "■ Stop"; $("record").classList.add("on");
@@ -286,6 +326,7 @@ async function send(blob) {
       recorded[t.id] = body.saved;
       setStatus("Saved ✓");
       showVerdict(t, body);
+      showSaved();
       renderList();
       $("progress").textContent = `${tasks.filter((x) => recorded[x.id]).length} recorded`;
     }
@@ -301,8 +342,7 @@ function showVerdict(t, result) {
   const rows = result.syllables.map((s, i) => {
     const asked = t.said[i];
     let heard, mark = "";
-    if (asked === 5) heard = "not checked (light tone)";
-    else if (s.closest_tone == null) heard = "could not tell";
+    if (s.closest_tone == null) heard = asked === 5 ? "not checked (light tone)" : "could not tell";
     else {
       heard = TONES[s.closest_tone];
       mark = s.closest_tone === asked ? '<span class="same">same</span>' : '<span class="different">different</span>';
@@ -333,13 +373,15 @@ function finish() {
     index = missing; $("cardview").hidden = false; show();
     return setStatus(`Card ${missing + 1} is not recorded yet.`, true);
   }
+  player.pause();
+  showSaved();
   $("cardview").hidden = true; $("finished").hidden = false;
 }
 $("back").addEventListener("click", () => { $("finished").hidden = true; $("cardview").hidden = false; show(); });
 
-// Keys on a card: space = record / stop, D = next card, S = previous card
+// Keys on a card: space = record / stop, P = play, D = next card, S = previous card
 // (not while typing in a field, and not with Ctrl/Alt, e.g. Ctrl+S).
-const KEYS = { Space: toggleRecording, KeyD: () => $("next").click(), KeyS: () => $("prev").click() };
+const KEYS = { Space: toggleRecording, KeyP: playRecording, KeyD: () => $("next").click(), KeyS: () => $("prev").click() };
 document.addEventListener("keydown", (e) => {
   const action = KEYS[e.code];
   if (!action || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
