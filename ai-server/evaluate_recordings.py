@@ -1,10 +1,12 @@
-"""Grade every saved attempt again with the current code and measure the tone check.
+"""Grade every saved attempt again and measure the tone check.
 
-    .venv\\Scripts\\python.exe evaluate_recordings.py              (all attempts)
+    .venv\\Scripts\\python.exe evaluate_recordings.py              (both methods)
+    .venv\\Scripts\\python.exe evaluate_recordings.py --method models   (or: rules)
     .venv\\Scripts\\python.exe evaluate_recordings.py --details    (every syllable)
 
-Azure is not called: each attempt has Azure's saved answer. So after changing
-the tone check (e.g. how syllables are cut), run this again and compare.
+It compares the pitch rules (our first version) with the ready-made speech
+models. The recordings are used only for this measurement, never for training.
+Azure is not called: each attempt has Azure's saved answer.
 
 For every syllable the label "said" (the tone really spoken) is compared with
 the result:
@@ -22,9 +24,10 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from pronunciation import ensemble, grader
 from pronunciation.attempts import DEFAULT_DIR, load_attempts
 from pronunciation.audio import load_audio
-from pronunciation.grader import grade
+from pronunciation.ensemble import Listener
 from pronunciation.syllables import NEUTRAL
 
 GROUPS = ("section", "boundary", "speaker")  # meta.json fields to split by
@@ -42,12 +45,25 @@ def count(counts: Counter, syllable: dict, said: int, expected: int) -> None:
         counts["mistakes_caught"] += syllable["status"] == "fail"
 
 
-def evaluate(folder: Path, details: bool, groups: dict | None = None) -> Counter:
-    """Overall counts; `groups` (if given) is filled with counts per group:
+def evaluate(
+    folder: Path,
+    details: bool,
+    groups: dict | None = None,
+    listener: Listener | None = None,
+) -> Counter:
+    """Overall counts by the speech models, or by the pitch rules without them.
+    `groups` (if given) is filled with counts per group:
     groups["section"]["Two syllables"] -> Counter."""
     counts = Counter()
     for attempt in load_attempts(folder):
-        result = grade(attempt.word, load_audio(attempt.wav), attempt.assessment)
+        samples, assessment = load_audio(attempt.wav), attempt.assessment
+        if listener:
+            heard = listener.listen(samples)
+            result = ensemble.grade(attempt.word, samples, heard, assessment)
+        elif assessment:
+            result = grader.grade(attempt.word, samples, assessment)
+        else:  # the pitch rules need Azure's times
+            continue
         marks = []
         for syllable, said in zip(result["syllables"], attempt.said, strict=True):
             expected = syllable["surface_tone"]
@@ -70,8 +86,8 @@ def evaluate(folder: Path, details: bool, groups: dict | None = None) -> Counter
                 + (f" - {syllable['issue']}" if syllable["issue"] else "")
             )
         counts["attempts"] += 1
-        print(f"{attempt.folder.name}  overall {result['overall_score']}")
         if details:
+            print(f"{attempt.folder.name}  overall {result['overall_score']}")
             for mark in marks:
                 print("   ", mark)
             if attempt.note:
@@ -105,27 +121,34 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dir", type=Path, default=DEFAULT_DIR)
     parser.add_argument("--details", action="store_true")
+    parser.add_argument("--method", choices=("rules", "models", "both"), default="both")
     args = parser.parse_args()
     if not args.dir.exists():
         sys.exit(f"No saved attempts in {args.dir}. Tick 'Save' on the demo page.")
 
-    groups = defaultdict(dict)
-    c = evaluate(args.dir, args.details, groups)
-    print()
+    methods = {}
+    if args.method in ("rules", "both"):
+        methods[grader.METHOD] = None
+    if args.method in ("models", "both"):
+        methods[ensemble.METHOD] = Listener.load()
+        if methods[ensemble.METHOD] is None:
+            sys.exit("Run first: python download_models.py speech")
+    for name, listener in methods.items():
+        print(f"\n=== {name} ===")
+        groups = defaultdict(dict)
+        print_counts(evaluate(args.dir, args.details, groups, listener))
+        print_groups(groups)
+
+
+def print_counts(c: Counter) -> None:
     print(f"Attempts: {c['attempts']}, tone-checked syllables: {c['syllables']}")
-    print("Tone recognised (closest = said):", percent(c["recognised"], c["syllables"]))
-    print(
-        "Said right, not failed:          ", percent(c["correct_passed"], c["correct"])
-    )
-    print(
-        "Said right, no tone complaint:   ",
-        percent(c["correct_no_complaint"], c["correct"]),
-    )
-    print(
-        "Wrong tone said, failed:         ",
-        percent(c["mistakes_caught"], c["mistakes"]),
-    )
-    print_groups(groups)
+    for text, part, whole in (
+        ("Tone recognised (closest = said)", "recognised", "syllables"),
+        ("Said right, not failed", "correct_passed", "correct"),
+        ("Said right, no tone complaint", "correct_no_complaint", "correct"),
+        ("Wrong tone said, failed", "mistakes_caught", "mistakes"),
+    ):
+        print(f"{text + ':':34}{percent(c[part], c[whole])}")
 
 
 if __name__ == "__main__":

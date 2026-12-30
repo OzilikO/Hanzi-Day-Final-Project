@@ -43,7 +43,8 @@ class Attempt:
         return (self.folder / "audio.wav").read_bytes()
 
     @property
-    def assessment(self) -> dict:
+    def assessment(self) -> dict | None:
+        """None: Azure did not answer when this was recorded."""
         return json.loads((self.folder / "assessment.json").read_text("utf-8"))
 
 
@@ -66,7 +67,7 @@ def save_attempt(
     folder: Path,
     word: str,
     wav: bytes,
-    assessment: dict,
+    assessment: dict | None,
     result: dict,
     said: list[int],
     note: str = "",

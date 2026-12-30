@@ -17,7 +17,10 @@ on the laptop CPU:
 | efficientdet_lite2 | 23 MB | 0.92 | 121 ms |
 | ssd_mobilenet_v2 | 11 MB | 0.74 | 29 ms |
 
-To do: the same comparison on a set of labelled photos (accuracy, speed, size).
+Done on 2026-12-30: MediaPipe against Hugging Face on 311 labelled photos. The
+table is in `ai-server/README.md` ("Models"). In short: RT-DETRv2 shows the main
+object among its three words on 88% of the photos, EfficientDet-Lite0 on 79%
+(p < 0.001), but it is 5 times slower on the processor and needs PyTorch.
 
 ## 2. Pronunciation: why our own tone check is needed
 
@@ -140,3 +143,24 @@ Results: *(to fill in after the session)*.
 - All thresholds were tuned on Azure's voice and synthetic voices; record
   real learners (and myself with deliberate mistakes) to tune and to measure
   accuracy.
+
+## 6. Ready-made speech models instead of our own rules (2026-12-30)
+
+After the instructor's feedback, three Hugging Face models replaced our pitch
+rules, without any training. The design and the results are in
+`ai-server/README.md` ("How it works", "Results").
+
+- On my own recordings: right syllables accepted 69% → 85%, with the same share
+  of mistakes caught (17 of 20). On a native voice: 66% → 94% "good".
+- **One model is not enough.** The phonetic model heard native 老 as nǎo and 鸡 as
+  qī. Asking the IPA model and Azure as well removed the first false alarm.
+- **Vowels are not scored**: the model writes iao for ao even for clear speech.
+- **Bug found by testing with other words**: tones count 60%, so 刀 said for 猫 (same
+  tone) got 74 points. 14 of 80 wrong words were "almost right". Now it is 1, and
+  1 is accepted (床 for 船, which differ only in -ng/-n).
+- **Bug found with silence**: it was graded with 0 points and would have been saved
+  in the learner's average. Now the learner is asked to say it again.
+- The free tier of Azure sometimes refuses a request (HTTP 429, and 401 for
+  about a minute). The models then grade alone.
+- Test data trap: Azure's voice, asked for a tone 3 before another tone 3, applies
+  the tone change by itself and says a tone 2.

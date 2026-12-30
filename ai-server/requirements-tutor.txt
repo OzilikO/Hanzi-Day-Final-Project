@@ -1,0 +1,3 @@
+# Optional: the tutor agent (CrewAI, Week 12). Without it, or without a key in
+# .env, the lesson plan comes from fixed rules and the chat is off.
+crewai==1.15.52

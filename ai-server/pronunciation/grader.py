@@ -1,5 +1,8 @@
 """Combine Azure's syllable scores with our tone check into one result.
 
+The first version of the check. Now the fallback for computers without the
+speech models, and the baseline that ensemble.py is compared with.
+
 For every character of the word:
 
     segment score = Azure's accuracy for that syllable (consonant + vowel)
@@ -21,6 +24,7 @@ from .tones import judge_tone
 
 SEGMENT_WEIGHT, TONE_WEIGHT = 0.4, 0.6
 GOOD, WARN = 85, 55  # score >= 85 good, 55-84 warn, below 55 fail
+METHOD = "pitch rules"
 TICKS_PER_SECOND = 10_000_000  # Azure times are in 100-nanosecond ticks
 
 
@@ -123,7 +127,7 @@ def grade(word: str, samples: np.ndarray, assessment: dict) -> dict:
     results = []
     for syllable, azure in zip(syllables, matched, strict=True):
         if azure is None or azure["missing"]:
-            results.append(_missing(syllable))
+            results.append(missing_result(syllable))
             continue
         start = azure["offset"] / TICKS_PER_SECOND
         end = start + azure["duration"] / TICKS_PER_SECOND
@@ -138,6 +142,7 @@ def grade(word: str, samples: np.ndarray, assessment: dict) -> dict:
     best = assessment["NBest"][0]
     return {
         "word": "".join(s.han for s in syllables),
+        "method": METHOD,
         "overall_score": overall,
         "status": status_for(overall),
         "heard": best.get("Lexical") or best.get("Display", ""),
@@ -158,7 +163,7 @@ def _grade_syllable(
     alone: bool,
     first: bool,
 ) -> dict:
-    result = _base(syllable)
+    result = base_result(syllable)
     result["segment_score"] = round(segment)
 
     if syllable.surface_tone == NEUTRAL:
@@ -214,7 +219,7 @@ def _feedback(syllable: Syllable, segment: float, score: int, result: dict) -> s
     return "right tone, but not very clear. Exaggerate the shape a little."
 
 
-def _base(syllable: Syllable) -> dict:
+def base_result(syllable: Syllable) -> dict:
     return {
         "han": syllable.han,
         "pinyin": syllable.pinyin,
@@ -226,9 +231,9 @@ def _base(syllable: Syllable) -> dict:
     }
 
 
-def _missing(syllable: Syllable) -> dict:
+def missing_result(syllable: Syllable) -> dict:
     return {
-        **_base(syllable),
+        **base_result(syllable),
         "segment_score": 0,
         "tone_score": None,
         "closest_tone": None,

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HanziDay model comparison</title>
+<style>
+  :root { --bg: #faf7f0; --card: #fffdf8; --ink: #1f1b18; --muted: #6b625a; --line: #e6ddd0;
+          --action: #a73122; --jade: #216850; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171513; --card: #22201d; --ink: #f1ece4; --muted: #a89f94; --line: #3a352f;
+            --action: #f08573; --jade: #6cc3a3; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.45 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  p { color: var(--muted); margin: 0 0 16px; }
+  label.pick { display: block; border: 2px dashed var(--line); border-radius: 14px; padding: 22px;
+               text-align: center; cursor: pointer; background: var(--card); }
+  label.pick:hover, label.pick.over, label.pick:focus-within { border-color: var(--action); }
+  label.pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  #message { min-height: 1.5em; margin: 12px 0; }
+  #message.error { color: var(--action); }
+  #results { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  article { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .photo { position: relative; }
+  .photo img { display: block; width: 100%; }
+  .photo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .photo rect { fill: none; stroke-width: 3; vector-effect: non-scaling-stroke; }
+  .text { padding: 14px 16px 16px; }
+  .framework { color: var(--action); font-size: 12px; font-weight: 700; letter-spacing: .08em;
+               text-transform: uppercase; }
+  h2 { font-size: 17px; margin: 2px 0 0; }
+  .meta { color: var(--muted); font-size: 14px; }
+  ol { list-style: none; margin: 12px 0 0; padding: 0; }
+  li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: baseline; padding: 4px 0; }
+  .han { font-size: 24px; }
+  .score { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Compare the models</h1>
+  <p>One photo, every object recognition model: MediaPipe (Week 8) and Hugging Face (Week 9).</p>
+  <label class="pick" id="pick">
+    <input type="file" id="file" accept="image/*">
+    Choose a photo, or drop one here
+  </label>
+  <div id="message" role="status"></div>
+  <div id="results"></div>
+</main>
+<script>
+const COLOURS = ["#d9442b", "#1f8f6b", "#c98a12"];
+const pick = document.getElementById("pick");
+const file = document.getElementById("file");
+const message = document.getElementById("message");
+const results = document.getElementById("results");
+let photoUrl = null;
+let latest = 0;
+
+function say(text, isError = false) {
+  message.textContent = text;
+  message.className = isError ? "error" : "";
+}
+
+function add(parent, tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  parent.append(node);
+  return node;
+}
+
+function boxes(image, guesses) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", `0 0 ${image.width} ${image.height}`);
+  guesses.forEach((guess, i) => {
+    if (!guess.box) return;
+    const rect = document.createElementNS(svg.namespaceURI, "rect");
+    for (const side of ["x", "y", "width", "height"]) rect.setAttribute(side, guess.box[side]);
+    rect.setAttribute("stroke", COLOURS[i]);
+    svg.append(rect);
+  });
+  return svg;
+}
+
+function show(body) {
+  results.replaceChildren();
+  for (const model of body.results) {
+    const card = add(results, "article");
+    const photo = add(card, "div", "photo");
+    const img = add(photo, "img");
+    img.src = photoUrl;
+    img.alt = `Your photo with the objects ${model.name} found`;
+    photo.append(boxes(body.image, model.guesses));
+    const text = add(card, "div", "text");
+    add(text, "div", "framework", model.framework);
+    add(text, "h2", "", model.description);
+    const device = model.device === "cuda" ? "graphics card" : "processor";
+    add(text, "div", "meta", `${model.name} · ${Math.round(model.milliseconds)} ms on the ${device}`);
+    if (!model.guesses.length) add(text, "p", "", "Nothing found");
+    const list = add(text, "ol");
+    model.guesses.forEach((guess, i) => {
+      const item = add(list, "li");
+      add(item, "span", "han", guess.han).style.color = COLOURS[i];
+      add(item, "span", "", `${guess.py} · ${guess.en}`);
+      add(item, "span", "score", `${Math.round(guess.score * 100)}%`);
+    });
+  }
+}
+
+async function compare(photo) {
+  const run = ++latest;
+  say("Asking every model…");
+  const form = new FormData();
+  form.append("image", photo);
+  try {
+    const response = await fetch("/api/compare", { method: "POST", body: form });
+    const body = await response.json();
+    if (run !== latest) return; // a newer photo was chosen meanwhile
+    if (!response.ok) return say(body.error, true);
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = URL.createObjectURL(photo);
+    show(body);
+    say("");
+  } catch {
+    if (run === latest) say("The server did not answer. Is it running?", true);
+  }
+}
+
+file.addEventListener("change", () => { if (file.files[0]) compare(file.files[0]); file.value = ""; });
+pick.addEventListener("dragover", (event) => { event.preventDefault(); pick.classList.add("over"); });
+pick.addEventListener("dragleave", () => pick.classList.remove("over"));
+pick.addEventListener("drop", (event) => {
+  event.preventDefault();
+  pick.classList.remove("over");
+  if (event.dataTransfer.files[0]) compare(event.dataTransfer.files[0]);
+});
+</script>
+</body>
+</html>

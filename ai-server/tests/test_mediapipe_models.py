@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from recognition.images import load_image
-from recognition.models import MODELS
+from recognition.models import MEDIAPIPE, MODELS
 from recognition.vocabulary import Vocabulary
 
 pytest.importorskip("mediapipe")
@@ -18,7 +18,7 @@ from recognition.mediapipe_detector import MediaPipeDetector, model_labels
 
 CUP_PHOTO = Path(__file__).parent / "data" / "cup.jpg"
 
-downloaded = [info for info in MODELS.values() if info.path.exists()]
+downloaded = [i for i in MODELS.values() if i.framework == MEDIAPIPE and i.downloaded]
 needs_models = pytest.mark.skipif(not downloaded, reason="no models downloaded")
 
 

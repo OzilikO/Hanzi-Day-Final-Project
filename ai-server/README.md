@@ -1,13 +1,14 @@
 # HanziDay AI server
 
 The AI server of **HanziDay**, an app that teaches Chinese from your daily life.
-It does two things:
+It does three things:
 
 1. **Object recognition**: the phone sends a photo, and the server answers
    with the Chinese words for the objects in it.
 2. **Pronunciation check**: the phone sends a recording of a word, and the
    server answers with a score and feedback for every character, including
-   what is wrong with the tone ("tone 3 too flat. Let your voice dip and rise.").
+   what is wrong with the tone ("It sounded like tone 1. Drop your voice low.").
+3. **Tutor**: an AI agent plans the next lesson and answers questions.
 
 It is a Flask server that runs on my own computer. The phone reaches it over the
 local network (`http://192.168.x.x:5000`), like Backend server 1 of Mini Project 4.
@@ -19,6 +20,11 @@ local network (`http://192.168.x.x:5000`), like Backend server 1 of Mini Project
 | `GET` | `/` | Service name, default model, loaded models, number of words |
 | `GET` | `/api/models` | The loaded recognition models |
 | `POST` | `/api/recognize` | Photo in the multipart field `image` → up to 3 Chinese words |
+| `POST` | `/api/compare` | The same photo through every loaded model |
+| `GET` | `/compare` | A web page that shows the models side by side (Week 7) |
+| `GET` | `/api/lesson?word=苹果` | Everything to teach a word: characters, strokes, measure word, example |
+| `POST` | `/api/tutor/plan` | The learner's words and progress → the next lesson |
+| `POST` | `/api/tutor/chat` | The same plus the conversation → an answer |
 | `POST` | `/api/pronunciation` | Recording in the multipart field `audio` + the word in `word` → score and feedback |
 | `GET` | `/api/speak?word=苹果` | A native voice saying the word (WAV), for the "listen" button; `&tones=21` says it with those tones (a deliberate mistake) |
 | `GET` | `/api/word?word=老师` | Pinyin and the tones to say (after tone sandhi) |
@@ -59,20 +65,21 @@ curl -F "word=苹果" -F "audio=@tests/data/speech/pingguo_guo_tone1.wav" http:/
 ```json
 {
   "word": "苹果",
-  "overall_score": 54,
-  "status": "fail",
+  "method": "speech models",
+  "overall_score": 70,
+  "status": "warn",
   "heard": "苹果",
-  "azure": {"pronunciation": 98.8, "accuracy": 98.0, "fluency": 100.0, "completeness": 100.0},
+  "understood": {"text": "苹郭", "match": "sounds"},
+  "azure": {"pronunciation": 99.4, "...": "..."},
   "syllables": [
-    {"han": "苹", "pinyin": "píng", "target_tone": 2, "surface_tone": 2, "...": "..."},
+    {"han": "苹", "score": 100, "status": "good", "...": "..."},
     {"han": "果", "pinyin": "guǒ", "target_tone": 3, "surface_tone": 3, "sandhi": null,
-     "segment_score": 94, "tone_score": 20, "score": 50, "status": "fail",
-     "feedback": "tone 3 too flat. Let your voice dip and rise.",
-     "closest_tone": 1, "probabilities": {"1": 0.68, "2": 0.12, "3": 0.2, "4": 0.01},
-     "issue": "tone 3 too flat. Let your voice dip and rise.",
-     "f0_norm": [0.01, 0.01, "... 20 points"], "target_norm": [0.3, 0.1, "... 20 points"]}
+     "segment_score": 98, "tone_score": 0, "score": 39, "status": "fail",
+     "feedback": "It sounded like tone 1. It stayed high. Drop your voice low.",
+     "closest_tone": 1, "probabilities": {"1": 0.97, "2": 0.01, "3": 0.0, "4": 0.02, "5": 0.0},
+     "sound_tip": null, "f0_norm": ["20 points"], "target_norm": ["20 points"]}
   ],
-  "milliseconds": {"azure": 522.8, "tones": 6.8}
+  "milliseconds": {"azure": 522.8, "tones": 310.4}
 }
 ```
 
@@ -80,59 +87,84 @@ curl -F "word=苹果" -F "audio=@tests/data/speech/pingguo_guo_tone1.wav" http:/
   really spoken (tone sandhi: 你好 nǐ hǎo is said ní hǎo), and the one graded.
 - `status`: `good` (85+), `warn` (55-84) or `fail` (below 55).
 - `f0_norm` is the user's pitch and `target_norm` the ideal shape, 20 points
-  from -1 (low) to 1 (high), for the pitch graph in the app.
-- Errors: 400 (no word, no audio, unreadable audio), 422 (no speech heard),
-  502 (Azure not reachable), 503 (no Azure key in `.env`).
+  from -1 (low) to 1 (high), for the pitch graph.
+- Errors: 400 (no word, no audio, unreadable audio), 422 (the word was not
+  heard: silence, noise or another word), 502 (Azure not reachable), 503
+  (neither the speech models nor an Azure key).
 
 ### How it works
 
-Azure AI Speech has pronunciation assessment for Mandarin, but it **does not
-check tones**: it gave 98.8 to 苹果 said with a level guǒ. So the server uses
-two signals:
+Azure's pronunciation assessment **does not check tones**: it gave 99.4 to 苹果
+said with a level guǒ. So four ready-made models work together. None was
+trained or changed by us.
 
-1. **Azure** (`pronunciation/azure.py`, REST API) scores the sounds of every
-   syllable and says where each syllable is in the recording.
-2. **Our tone check** measures the voice pitch with Praat (`pitch.py`), cuts it
-   at Azure's syllable times, turns it into semitones relative to the
-   speaker's own voice (so men and women are graded the same), and compares
-   each curve with the ideal shape of each tone (`tones.py`). The closest shape
-   gives `closest_tone` and the probabilities; a few measurements (how far it
-   rises, falls or dips) explain what went wrong.
-   The edges of a syllable are shaped by its neighbours: near the end the
-   voice already moves towards the next tone (bēi bends down before the light
-   zi of 杯子), and the start still carries the previous tone. So the last 15%
-   of every syllable but the word's last, and the first 15% of every syllable
-   but the first, count only a fifth as much.
-3. `grader.py` combines them: `score = 0.4 × Azure syllable score + 0.6 × tone
-   score`, capped by the Azure score when the sounds themselves were wrong.
+| Model | Its job |
+|---|---|
+| [`wav2vec2-mms-1b-cmn-phonetic`](https://huggingface.co/Chuatury/wav2vec2-mms-1b-cmn-phonetic) | Finds each syllable (forced alignment) and gives the probability of every tone and consonant |
+| [`wav2vec2-lv-60-espeak-cv-ft`](https://huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft) | Second opinion on a consonant (b/p, z/zh, x/sh, ...), in the international phonetic alphabet |
+| [`wav2vec2-large-xlsr-53-chinese-zh-cn`](https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-chinese-zh-cn) | Writes the characters it understood (shown, not scored) |
+| Azure AI Speech | Accuracy of the sounds, missing characters, and the native voice |
 
-Any Chinese word or short phrase (up to 8 characters) can be checked; there
-is no fixed word list. `syllables.py` finds the pinyin (pypinyin) and the spoken tones: 3 + 3 → 2 + 3,
-不 before a 4th tone, 一 before other tones. Neutral tones (子 in 杯子) are
-graded on the sounds only.
+`score = 0.6 × tone + 0.4 × sounds`
 
-Recordings made with Azure's Mandarin voice, some with a tone changed on
-purpose (`tests/data/speech/`):
+- **Tone**: 100 × the probability of the right tone (Goodness of
+  Pronunciation, `gop.py`). From 90% it is confirmed; if it is right but less
+  clear, the tip names the tone it drifts to; if another tone won, the tip
+  explains the difference between the two (`coach.py`, fixed rules).
+- **Sounds**: the mean of the consonant's probability and Azure's accuracy. A
+  wrong consonant is reported only if both models *and* Azure doubt it.
+  Below 40 it is another syllable, and a right tone cannot save it.
+- **Benefit of the doubt**: a tone 3 that sounds like tone 2 is checked again
+  with the pitch rules, and the light tone (子) is never worse than "almost":
+  the model is unsure about these two even with a native voice.
+- Without Azure the models grade alone. Without the models, the first version
+  (`grader.py`: Azure + our pitch rules with Praat) takes over.
 
-| Recording | Azure alone | With the tone check | Feedback |
-|---|---|---|---|
-| 苹果, correct | 100 | 85 good | píng good, guǒ "right tone, but not very clear" |
-| 苹果, guǒ said with tone 1 | 98.8 | 54 fail | "tone 3 too flat. Let your voice dip and rise." |
-| 好, said with tone 4 | 94.0 | 37 fail | "tone 3 fell like tone 4. Drop early, then stay low." |
+Any Chinese word or short phrase (up to 8 characters) can be checked.
+`syllables.py` finds the pinyin (pypinyin) and the spoken tones: 3 + 3 → 2 + 3,
+不 before a 4th tone, 一 before other tones.
 
-Azure takes about 0.5-0.9 s per word, the tone check about 10 ms.
+### Results
 
-The tone thresholds are first values from the usual description of the tones
-and from these recordings. The next step is to tune them with real learners'
-recordings.
+| | Pitch rules (first version) | Speech models |
+|---|---|---|
+| **My voice** (51 recordings, 91 syllables): tone recognised | 71% | 78% |
+| said right, not failed | 49 of 71 | 60 of 71 |
+| wrong tone on purpose, failed | 17 of 20 | 17 of 20 |
+| **Native voice** (all words of the app, Azure): said right, "good" | 172 of 262 | 263 of 280 |
+| wrong tone on purpose, failed | 67 of 80 | 73 of 80 |
+| another word said, not accepted | 77 of 80 | 78 of 80 |
+
+The rows for my voice come from `evaluate_recordings.py`. The labels are the
+tones I meant to say; a teacher has not checked them yet. A few rules above
+(the limit of 40, tone 2 or 3, the light tone) were chosen after looking at the
+native recordings, so those numbers are a little too good. The old rules do not
+grade the light tone, so they have fewer syllables.
+
+Known limits: tone 3 alone (马, 碗) is often "almost" for a native voice, 鸡 can be
+heard as qī, and vowels are not judged (except u/ü).
+
+### Install the speech models (optional)
+
+They need about 6.5 GB of disk. A word takes about 0.3 s on the graphics card
+(RTX 4070 laptop) and 1.2 s on the processor, plus about 1 s for Azure.
+
+```powershell
+.venv\Scripts\python.exe -m pip install torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cu130
+.venv\Scripts\python.exe -m pip install -r requirements-huggingface.txt
+.venv\Scripts\python.exe download_models.py speech
+```
+
+Licences: the phonetic model is CC BY-NC 4.0 (not for commercial use), the other
+two are Apache 2.0.
 
 ### Azure key
 
 The key is kept in `ai-server/.env`, which git ignores. Copy `.env.example` to
 `.env` and fill in `SPEECH_KEY` (Azure portal → the Speech resource → Keys and
 Endpoint). The Free F0 tier gives 5 audio hours a month. Without a key the
-server still starts; only the pronunciation routes answer 503. The tests never
-call Azure: they use saved Azure answers.
+server still starts: the speech models grade alone and only the native voice is
+off. The tests never call Azure: they use saved Azure answers.
 
 ### Saving attempts to build a test set
 
@@ -148,7 +180,7 @@ recordings.
 .venv\Scripts\python.exe evaluate_recordings.py --details
 ```
 
-grades every saved attempt again with the current code (Azure is not called)
+grades every saved attempt again with both methods (Azure is not called)
 and prints how often the tone that was said is recognised, how often correct
 syllables pass, and how often deliberate mistakes fail. Run it before and
 after a change to the tone check to compare. Recordings from the session page
@@ -195,25 +227,70 @@ Under the word it shows the pinyin and the tones to say.
    `recognition/coco_words.json` (80 objects), keeps the best detection of each
    word and returns the best three.
 
-## Models
+## Models: MediaPipe and Hugging Face
 
-The MediaPipe models are trained on the COCO dataset and know the same 80
-everyday objects, so they can be compared fairly.
+All models are ready-made and know the same 80 COCO objects, so they can be
+compared fairly. `compare_models.py` shows each of them the same 311 photos
+from COCO val2017 (67 objects, at most 5 photos each, the main object fills at
+least 10% of the photo) and counts what the learner would get:
 
-| Model | File size | Cup found with | Time per photo |
-|---|---|---|---|
-| `efficientdet_lite0` (default) | 14 MB | 0.83 | 41 ms |
-| `efficientdet_lite2` | 23 MB | 0.92 | 121 ms |
-| `ssd_mobilenet_v2` | 11 MB | 0.74 | 29 ms |
+| Model | Framework | Size | First word right | In the 3 words | First word is in the photo | Nothing found | Processor | Graphics card |
+|---|---|---|---|---|---|---|---|---|
+| `efficientdet_lite0` (default) | MediaPipe | 14 MB | 62% | 79% | 90% | 3% | 49 ms | |
+| `efficientdet_lite2` | MediaPipe | 23 MB | 61% | 78% | 92% | 2% | 145 ms | |
+| `ssd_mobilenet_v2` | MediaPipe | 11 MB | 60% | 76% | 86% | 2% | 34 ms | |
+| `detr_resnet50` | Hugging Face | 167 MB | 60% | 86% | 95% | 0% | 1099 ms | 106 ms |
+| `rtdetr_v2_r18` | Hugging Face | 81 MB | 66% | 88% | 95% | 0% | 252 ms | 56 ms |
 
-First test on `tests/data/cup.jpg`, average of 10 runs on my laptop's CPU. All
-three found the cup; the larger model is more confident but about 3 times slower.
+- For the *first* word the differences are within the margin (±5 points).
+- For the *three words shown*, both Hugging Face models are better than the
+  default (McNemar's test on the same photos: p < 0.001): RT-DETRv2 found the
+  main object on 40 photos that EfficientDet-Lite0 missed, and missed 12-13
+  that it had.
+- MediaPipe is 5 times faster on the processor and needs no PyTorch.
+- The models were trained on COCO (other photos), so real phone photos will be
+  harder for all of them.
 
-### Comparison for the final report
+To use RT-DETRv2 in the app, set `$env:DEFAULT_MODEL = "rtdetr_v2_r18"` in
+`run.ps1`. The page <http://localhost:5000/compare> shows all models on one photo.
 
-Training our own model is outside the scope of the course, so the report
-compares these ready-made models on the same labelled photos: accuracy, speed
-and file size. Another model only needs a new `Recognizer` subclass.
+```powershell
+.venv\Scripts\python.exe -m pip install -r requirements-huggingface.txt
+.venv\Scripts\python.exe download_models.py detr_resnet50 rtdetr_v2_r18
+.venv\Scripts\python.exe compare_models.py --device cuda
+```
+
+## Tutor agent
+
+`tutor/` is a CrewAI agent like in Week 12 (`config/agents.yaml`,
+`config/tasks.yaml`). It has four tools that only read: the learner's progress,
+the notebook, the objects still to find, and the lesson of a word. It plans up
+to four steps (review, read, say, write, find a new object); each one opens a
+screen of the app.
+
+- **It cannot invent words**: the server removes every step that is not
+  possible, such as an unknown word or a review when nothing is due.
+- **It always answers**: without a model, or when the model fails, fixed rules
+  make the plan. Only the chat needs a model.
+
+Setup: `pip install -r requirements-tutor.txt`, then in `.env`:
+
+```text
+TUTOR_MODEL=meta/muse-ember-1.1
+TUTOR_API_KEY=...
+TUTOR_BASE_URL=https://openrouter.ai/api/v1
+```
+
+Any OpenAI-compatible address works, so the model can be changed without
+changing code. It must support tool calls.
+
+**Privacy**: the app sends the words, scores and averages, but no name, login or
+photo. They go to the company that runs the model, and free models may use them
+for training. The chat is not stored.
+
+**Hermes Agent** also has such an address (`http://localhost:8642/v1`), but it
+brings its own tools, for example a terminal. Learners' texts should not reach
+it; connect the chat to a plain model.
 
 ## Run locally
 
@@ -249,6 +326,12 @@ On Linux (CI, Docker), MediaPipe also needs the OpenGL ES library:
   Chinese word, and every model finds the cup. Skipped if no model is downloaded.
 - `tests/test_tones.py`: pinyin, tone sandhi, and the tone check on synthetic
   voices (correct and wrong tones, low and high voices).
+- `tests/test_ensemble.py`: the check with the speech models, on made-up model
+  answers; one test uses the real models if they are downloaded.
+- `tests/test_model_comparison.py`: the comparison page, the photo list and the
+  measures; the real Hugging Face detectors if they are downloaded.
+- `tests/test_tutor.py`: the plan's rules, and the real CrewAI agent against a
+  small fake model server.
 - `tests/test_pronunciation.py`: audio loading, the Azure client (network call
   replaced), grading of the saved recordings, and the API with a fake Azure.
 
@@ -259,25 +342,37 @@ all tests, including the real models, on every push and pull request to `main`.
 
 ```text
 app.py                      Flask API
+compare_models.py           measures the object recognition models
 evaluate_recordings.py      measures the tone check on saved attempts
 download_models.py          downloads the models into models/
 run.ps1                     starts the server on Windows
 demo/pronunciation.html     browser page to try the pronunciation check
+demo/compare.html           the object recognition models side by side
 demo/session.html           recording session page (50 cards, test set)
 demo/recorder.js            microphone -> 16 kHz WAV, shared by both pages
+tutor/                      the agent (CrewAI), its tools and the rules
 pronunciation/
+  ensemble.py               combines the speech models and Azure
+  speech_models.py          the three Hugging Face models
+  phonetics.py              word -> symbols of the phonetic model
+  gop.py                    forced alignment, Goodness of Pronunciation
+  second_opinion.py         the IPA model on a doubtful consonant
+  coach.py                  what was heard -> advice
   syllables.py              pinyin, tones and tone sandhi of a word
   pitch.py                  voice pitch with Praat, semitones
   tones.py                  tone shapes, probabilities and feedback rules
   azure.py                  Azure pronunciation assessment and voice (REST)
   audio.py                  reads the upload, makes 16 kHz WAV for Azure
-  grader.py                 combines Azure and the tone check into the result
+  grader.py                 first version: Azure and the pitch rules (fallback)
   attempts.py               saving and loading practice attempts (test set)
   session.py                the cards of the recording session
   session_tasks.json        the 50 cards (words, tones to say, sections)
 recognition/
   base.py                   Recognizer interface, Detection, Box
   mediapipe_detector.py     MediaPipe Object Detector
+  huggingface_detector.py   Hugging Face pipeline("object-detection")
+  load.py                   loads the downloaded models
+  benchmark.py              the 311 photos of the comparison
   models.py                 list of models and their download links
   images.py                 photo loading
   vocabulary.py             label -> Chinese word, best guesses

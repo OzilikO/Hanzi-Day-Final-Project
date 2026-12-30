@@ -73,7 +73,7 @@
 <body>
 <main>
   <h1>HanziDay · pronunciation check</h1>
-  <p class="sub">Azure scores the sounds of each syllable; our pitch analysis checks the tone.</p>
+  <p class="sub">Three speech models from Hugging Face check the tones and sounds, together with Azure.</p>
 
   <section class="card">
     <div class="row">
@@ -185,7 +185,7 @@ async function send(blob, name) {
     const body = await response.json();
     if (!response.ok) return say(body.error, true);
     show(body);
-    let text = `Azure ${body.milliseconds.azure} ms · tone analysis ${body.milliseconds.tones} ms`;
+    let text = `Checked by ${body.method} · Azure ${body.milliseconds.azure} ms · analysis ${body.milliseconds.tones} ms`;
     if (body.saved) {
       text += ` · saved as ${body.saved}`;
       $("said").value = ""; $("note").value = "";
@@ -209,21 +209,24 @@ function graph(user, target) {
 function bars(s) {
   const p = s.probabilities || {};
   if (!Object.keys(p).length) return "";
-  return `<div class="bars">${[1, 2, 3, 4].map((t) => `
-    <span>tone ${t}</span>
+  return `<div class="bars">${[1, 2, 3, 4, 5].filter((t) => t in p).map((t) => `
+    <span>${t === 5 ? "light" : `tone ${t}`}</span>
     <div class="bar ${t === s.surface_tone ? "target" : ""}"><span style="width:${(p[t] || 0) * 100}%"></span></div>
     <span>${Math.round((p[t] || 0) * 100)}%</span>`).join("")}</div>`;
 }
 
 function show(r) {
-  const azure = r.azure.pronunciation;
+  const azure = r.azure?.pronunciation;
+  const written = r.understood?.text
+    ? ` · the character model wrote “${r.understood.text}”` + (r.understood.match === "sounds" ? " (same sounds, another tone or character)" : "")
+    : "";
   $("result").style.display = "block";
   $("result").innerHTML = `
     <div class="card summary">
       <div class="ring ${r.status}">${r.overall_score}</div>
       <div>
         <div style="font-size:22px">${r.word} · <span class="${r.status}">${r.status}</span></div>
-        <div class="compare">Azure alone (no tone check): <b>${azure ?? "–"}</b> · heard “${r.heard}”</div>
+        <div class="compare">Azure alone (no tone check): <b>${azure ?? "–"}</b> · heard “${r.heard}”${written}</div>
         <div class="legend">— your pitch &nbsp; - - ideal shape for the tone</div>
       </div>
     </div>

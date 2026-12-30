@@ -1,32 +1,43 @@
-"""Download the MediaPipe object detection models into the models/ folder.
+"""Download the ready-made models into the models/ folder.
 
-python download_models.py            -> all models
-python download_models.py efficientdet_lite0
+python download_models.py                     -> the MediaPipe models (48 MB)
+python download_models.py speech              -> the speech models (6.5 GB)
+python download_models.py detr_resnet50 ...   -> only these
+python download_models.py all                 -> everything
 """
 
 import sys
 import urllib.request
+from pathlib import Path
 
-from recognition.models import MODELS, MODELS_DIR
+from pronunciation.speech_models import SPEECH_MODELS
+from recognition.models import MEDIAPIPE, MODELS
+
+SPEECH = {model.name: model for model in SPEECH_MODELS}
+ALL = MODELS | SPEECH
 
 
-def download(name: str) -> None:
-    info = MODELS[name]
-    if info.path.exists():
-        print(f"{info.file}: already downloaded")
+def download(url: str, path: Path) -> None:
+    if path.exists():
+        print(f"{path.name}: already downloaded")
         return
-    print(f"{info.file}: downloading from {info.url}")
-    partial = info.path.with_suffix(".part")
-    urllib.request.urlretrieve(info.url, partial)
-    partial.replace(info.path)  # only a complete file gets the real name
-    print(f"{info.file}: {info.path.stat().st_size / 1e6:.1f} MB")
+    print(f"{path.name}: downloading from {url}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_name(path.name + ".part")
+    urllib.request.urlretrieve(url, partial)
+    partial.replace(path)  # only a complete file gets the real name
+    print(f"{path.name}: {path.stat().st_size / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":
-    MODELS_DIR.mkdir(exist_ok=True)
-    names = sys.argv[1:] or list(MODELS)
-    unknown = [n for n in names if n not in MODELS]
+    names = sys.argv[1:] or [n for n, i in MODELS.items() if i.framework == MEDIAPIPE]
+    if names == ["all"]:
+        names = list(ALL)
+    elif names == ["speech"]:
+        names = list(SPEECH)
+    unknown = [n for n in names if n not in ALL]
     if unknown:
-        sys.exit(f"Unknown model(s): {', '.join(unknown)}. Choose from {list(MODELS)}")
+        sys.exit(f"Unknown model(s): {', '.join(unknown)}. Choose from {list(ALL)}")
     for name in names:
-        download(name)
+        for url, path in ALL[name].files.items():
+            download(url, path)

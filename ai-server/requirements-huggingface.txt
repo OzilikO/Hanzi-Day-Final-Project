@@ -1,0 +1,9 @@
+# Optional: the Hugging Face models (Week 9). Without them the server still
+# works with MediaPipe. With an NVIDIA graphics card, install the CUDA build
+# of PyTorch first (see README.md).
+torch>=2.6
+torchaudio>=2.6
+torchvision>=0.21
+transformers>=5
+timm>=1.0
+safetensors>=0.5
