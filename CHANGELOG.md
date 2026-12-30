@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.11.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.10.0...v0.11.0) (2026-12-30)
+
+### Features
+
+* write characters in the air with two hands ([5a140f4](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/5a140f43cf8c19998737eb0dca36f14e0ca480ec))
+
 ## [0.10.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.9.0...v0.10.0) (2026-12-30)
 
 ### Features
