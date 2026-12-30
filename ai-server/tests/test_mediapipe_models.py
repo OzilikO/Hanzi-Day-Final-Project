@@ -4,6 +4,7 @@ They are skipped when MediaPipe or a model file is missing. CI downloads the
 models first, so there they always run.
 """
 
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,16 @@ downloaded = [info for info in MODELS.values() if info.path.exists()]
 needs_models = pytest.mark.skipif(not downloaded, reason="no models downloaded")
 
 
+@cache
+def load(info):
+    """Load a model once and keep it until the end, as the server does.
+
+    MediaPipe 1.5.0 on Windows sometimes hangs when a detector is destroyed, or
+    in the next detection after that.
+    """
+    return MediaPipeDetector(info.name, info.description, info.path)
+
+
 @needs_models
 @pytest.mark.parametrize("info", downloaded, ids=lambda info: info.name)
 def test_every_label_of_the_model_has_a_chinese_word(info):
@@ -33,7 +44,6 @@ def test_every_label_of_the_model_has_a_chinese_word(info):
 @needs_models
 @pytest.mark.parametrize("info", downloaded, ids=lambda info: info.name)
 def test_model_finds_the_cup(info):
-    detector = MediaPipeDetector(info.name, info.description, info.path)
     image = load_image(CUP_PHOTO.read_bytes())
-    guesses = Vocabulary.load().guesses(detector.detect(image))
+    guesses = Vocabulary.load().guesses(load(info).detect(image))
     assert "cup" in [g["label"] for g in guesses]
