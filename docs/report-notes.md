@@ -22,6 +22,22 @@ table is in `ai-server/README.md` ("Models"). In short: RT-DETRv2 shows the main
 object among its three words on 88% of the photos, EfficientDet-Lite0 on 79%
 (p < 0.001), but it is 5 times slower on the processor and needs PyTorch.
 
+RT-DETRv2 for the phone (2026-12-30): the same model as one ONNX file
+(`onnx-community/rtdetr_v2_r18vd-ONNX`, ONNX Runtime 1.32, no PyTorch), first
+measured on the PC with the same 311 photos. Time: median of 40 photos, 4
+threads.
+
+| File | Size | First word right | In the 3 words | Time per photo (PC) |
+|---|---|---|---|---|
+| 32-bit | 81 MB | 66% | 88% | 201 ms |
+| **16-bit** | **41 MB** | **66%** | **88%** | **202 ms** |
+| 8-bit integers | 21 MB | not measured | not measured | 4435 ms |
+
+The 16-bit file gives the same three words as the 32-bit one on 309 of 311
+photos, at half the size, so it is the one to try on the phone. The 8-bit file is
+20 times slower here, so its accuracy was not measured. The time on the phone is
+still to be measured.
+
 ## 2. Pronunciation: why our own tone check is needed
 
 - Azure AI Speech pronunciation assessment works for Mandarin, but it does
