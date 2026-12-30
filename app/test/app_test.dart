@@ -1,0 +1,235 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hanziday/ui/capture.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fakes.dart';
+
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGA'
+  'WjR9awAAAABJRU5ErkJggg==',
+);
+
+void main() {
+  final cup = FakeServers.word(1, '杯子', 'bēizi', 'cup');
+  final apple = FakeServers.word(
+    2,
+    '苹果',
+    'píngguǒ',
+    'apple',
+    stage: 'learning',
+  );
+
+  testWidgets('sign up opens the home screen', (tester) async {
+    final app = TestApp();
+    await app.start(tester);
+    await tapOn(tester, find.text('Start learning'));
+    expect(find.text('At least 3 characters'), findsOneWidget);
+    expect(app.servers.requests, isEmpty);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'User name'),
+      'ozan',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'a-good-password',
+    );
+    await tapOn(tester, find.bySemanticsLabel('Avatar tiger'));
+    await tapOn(tester, find.text('Start learning'));
+
+    final sent = jsonDecode(app.servers.last('/api/auth/signup').body) as Map;
+    expect(sent['username'], 'ozan');
+    expect(sent['avatar'], 'tiger');
+    expect(find.text('Hello, Ozan!'), findsOneWidget);
+  });
+
+  testWidgets('every tab fits on a small phone', (tester) async {
+    final app = TestApp(token: 'secret')..servers.words = [cup, apple];
+    await app.start(tester);
+    expect(find.text('2 words to review'), findsOneWidget);
+    expect(find.text('Today’s goal: 2 of 5 words practised'), findsOneWidget);
+
+    await tester.tap(find.text('Words'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'pingguo');
+    await tester.pumpAndSettle();
+    expect(find.text('苹果'), findsOneWidget);
+    expect(find.text('杯子'), findsNothing);
+
+    await tester.tap(find.text('Progress'));
+    await tester.pumpAndSettle();
+    expect(find.text('78%'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('kitchen · 4'), 100);
+  });
+
+  testWidgets('a new learner is invited to capture a word', (tester) async {
+    final app = TestApp(token: 'secret');
+    await app.start(tester);
+    expect(find.text('All words reviewed'), findsOneWidget);
+    await tester.tap(find.text('Words'));
+    await tester.pumpAndSettle();
+    expect(find.text('No words yet'), findsOneWidget);
+    await tester.tap(find.text('Capture a word'));
+    await tester.pumpAndSettle();
+    expect(find.text('Take a photo'), findsOneWidget);
+  });
+
+  testWidgets('a photo shows the word and the other guesses', (tester) async {
+    final app = TestApp(token: 'secret');
+    app.servers.guesses = [
+      {'han': '杯子', 'py': 'bēizi', 'en': 'cup', 'label': 'cup', 'score': 0.81},
+      {'han': '碗', 'py': 'wǎn', 'en': 'bowl', 'label': 'bowl', 'score': 0.4},
+    ];
+    await app.start(tester);
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => ResultPage(photo: Uint8List.fromList(_png)),
+          ),
+        );
+    await tester.pumpAndSettle();
+    expect(find.text('The model is 81% sure. Is this right?'), findsOneWidget);
+    await tapOn(tester, find.text('wǎn · bowl'));
+    expect(find.text('The model is 40% sure. Is this right?'), findsOneWidget);
+  });
+
+  testWidgets('the lesson teaches use and characters', (tester) async {
+    final app = TestApp(token: 'secret')..servers.words = [cup];
+    await app.start(tester);
+    await tapOn(tester, find.text('杯子'));
+    expect(find.text('Say it'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('一个杯子'), 100);
+    await tester.scrollUntilVisible(find.text('My cup is white.'), 100);
+    await tester.scrollUntilVisible(find.text('meaning of 子'), 100);
+    expect(find.text('Radical 木 · 2 strokes'), findsWidgets);
+  });
+
+  testWidgets('say it: record, feedback, result is kept', (tester) async {
+    final app = TestApp(token: 'secret')..servers.words = [apple];
+    await app.start(tester);
+    await tapOn(tester, find.text('苹果'));
+    await tapOn(tester, find.text('Say it'));
+    await tapOn(tester, find.byTooltip('Record'));
+    expect(find.text('Listening… tap to stop'), findsOneWidget);
+    await tapOn(tester, find.byTooltip('Stop'));
+    await tester.scrollUntilVisible(
+      find.textContaining('tone 3 too flat.'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    final kept =
+        jsonDecode(app.servers.last('/api/words/2/practices').body) as Map;
+    expect(kept['kind'], 'pronunciation');
+    expect(kept['score'], 78);
+    expect(kept['details'], hasLength(2));
+  });
+
+  testWidgets('say it without the microphone permission', (tester) async {
+    final app = TestApp(token: 'secret')..servers.words = [apple];
+    app.voice.allowed = false;
+    await app.start(tester);
+    await tapOn(tester, find.text('苹果'));
+    await tapOn(tester, find.text('Say it'));
+    await tapOn(tester, find.byTooltip('Record'));
+    expect(find.textContaining('Allow the microphone'), findsOneWidget);
+  });
+
+  testWidgets('write it: strokes go to the model', (tester) async {
+    final app = TestApp(token: 'secret')..servers.words = [cup];
+    await app.start(tester, size: const Size(400, 860));
+    await tapOn(tester, find.text('杯子'));
+    await tapOn(tester, find.text('Write it'));
+
+    Future<void> write(String han) async {
+      final area = find.bySemanticsLabel('Writing area for $han');
+      final box = tester.getRect(area);
+      await tester.dragFrom(
+        box.centerLeft + const Offset(40, 0),
+        const Offset(200, 0),
+      );
+      await tester.dragFrom(
+        box.topCenter + const Offset(0, 40),
+        const Offset(0, 200),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Stroke 2 of 2'), findsOneWidget);
+      await tapOn(tester, find.text('Check'));
+    }
+
+    app.handwriting.answer = ['杯'];
+    await write('杯');
+    expect(app.handwriting.strokes, hasLength(2));
+    expect(find.textContaining('The model reads it as 杯.'), findsOneWidget);
+    await tapOn(tester, find.text('Next character'));
+
+    app.handwriting.answer = ['了', '子'];
+    await write('子');
+    await tapOn(tester, find.text('Finish'));
+    final kept =
+        jsonDecode(app.servers.last('/api/words/1/practices').body) as Map;
+    expect((kept['kind'], kept['score']), ('writing', 85));
+    expect(find.text('Write it'), findsOneWidget); // back on the lesson
+  });
+
+  testWidgets('review: a forgotten word comes back', (tester) async {
+    final app = TestApp(token: 'secret')..servers.words = [cup, apple];
+    await app.start(tester);
+    await tapOn(tester, find.text('Start'));
+    expect(find.text('杯子'), findsOneWidget);
+    expect(find.text('cup'), findsNothing); // hidden until asked
+
+    Future<void> rate(String button) async {
+      await tapOn(tester, find.text('Show the answer'));
+      await tapOn(tester, find.text(button));
+    }
+
+    await tapOn(tester, find.text('Show the answer'));
+    expect(find.text('8 days'), findsOneWidget);
+    await tapOn(tester, find.text('Again'));
+    await rate('Good'); // apple
+    expect(find.text('杯子'), findsOneWidget); // again
+    await rate('Easy');
+    expect(find.text('You reviewed 2 words.'), findsOneWidget);
+    expect(app.servers.log.where((l) => l.endsWith('/review')), [
+      'POST /api/words/1/review',
+      'POST /api/words/2/review',
+      'POST /api/words/1/review',
+    ]);
+  });
+
+  testWidgets('profile: change it, then log out', (tester) async {
+    final app = TestApp(token: 'secret');
+    await app.start(tester);
+    await tapOn(tester, find.byTooltip('Profile'));
+    await tester.enterText(find.byType(TextField), '小明');
+    await tapOn(tester, find.text('Save'));
+    expect(find.text('Hello, 小明!'), findsOneWidget);
+
+    await tapOn(tester, find.byTooltip('Profile'));
+    await tapOn(tester, find.text('Log out'));
+    expect(find.text('Sign up'), findsOneWidget);
+    expect(app.store.token, isNull);
+  });
+
+  testWidgets('offline: explains and lets the address be changed', (
+    tester,
+  ) async {
+    final app = TestApp(token: 'secret')..servers.offline = true;
+    await app.start(tester);
+    expect(find.text('Your words were not loaded'), findsOneWidget);
+    await tapOn(tester, find.text('Server addresses'));
+    app.servers.offline = false;
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Cloud server'),
+      'cloud',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(app.store.servers.cloud, 'http://cloud');
+    expect(find.text('Hello, Ozan!'), findsOneWidget);
+  });
+}

@@ -1,0 +1,29 @@
+name: hanziday
+description: "Learn Chinese from the things around you."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  audioplayers: ^6.8.1
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  google_mlkit_digital_ink_recognition: ^1.0.3
+  http: ^1.7.0
+  image_picker: ^1.2.4
+  material_ui: ^1.1.0
+  path_provider: ^2.1.7
+  provider: ^6.1.6
+  record: ^7.2.0
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

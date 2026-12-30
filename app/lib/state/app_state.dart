@@ -1,0 +1,156 @@
+import 'package:flutter/foundation.dart';
+
+import '../models/profile.dart';
+import '../models/results.dart';
+import '../models/word.dart';
+import '../services/ai_api.dart';
+import '../services/api_client.dart';
+import '../services/cloud_api.dart';
+import '../services/device_store.dart';
+import '../services/handwriting.dart';
+import '../services/voice.dart';
+
+enum Session { loading, loggedOut, loggedIn }
+
+/// Who is logged in, and their words and progress. Every screen reads it.
+class AppState extends ChangeNotifier {
+  AppState({
+    required this.store,
+    required this.cloud,
+    required this.ai,
+    required this.voice,
+    required this.handwriting,
+  });
+
+  final DeviceStore store;
+  final CloudApi cloud;
+  final AiApi ai;
+  final Voice voice;
+  final HandwritingRecognizer handwriting;
+
+  Session session = Session.loading;
+  Profile? profile;
+  List<SavedWord> words = const [];
+  Progress? progress;
+
+  /// Why the words could not be loaded; null when all is well.
+  String? error;
+
+  /// On start: continue with the saved login, if there is one.
+  Future<void> start() async {
+    final servers = await store.loadServers();
+    ai.baseUrl = servers.ai;
+    cloud.baseUrl = servers.cloud;
+    cloud.token = await store.loadToken();
+    if (cloud.token == null) {
+      session = Session.loggedOut;
+      notifyListeners();
+      return;
+    }
+    session = Session.loggedIn;
+    await refresh();
+  }
+
+  Future<void> signUp({
+    required String username,
+    required String password,
+    required String displayName,
+    required String level,
+    required String avatar,
+  }) => _enter(
+    cloud.signUp(
+      username: username,
+      password: password,
+      displayName: displayName,
+      level: level,
+      avatar: avatar,
+    ),
+  );
+
+  Future<void> logIn(String username, String password) =>
+      _enter(cloud.logIn(username, password));
+
+  Future<void> _enter(Future<Profile> request) async {
+    profile = await request;
+    await store.saveToken(cloud.token);
+    session = Session.loggedIn;
+    await refresh();
+  }
+
+  Future<void> logOut() async {
+    try {
+      await cloud.logOut();
+    } on ApiException {
+      // Offline: the phone forgets the token anyway.
+    }
+    await _leave();
+  }
+
+  Future<void> deleteAccount(String password) async {
+    await cloud.deleteAccount(password);
+    await _leave();
+  }
+
+  /// Nothing of this learner may be visible to the next one.
+  Future<void> _leave() async {
+    cloud.token = null;
+    await store.saveToken(null);
+    profile = null;
+    progress = null;
+    words = const [];
+    error = null;
+    session = Session.loggedOut;
+    notifyListeners();
+  }
+
+  /// Load profile, words and progress again.
+  Future<void> refresh() async {
+    final token = cloud.token;
+    try {
+      final loaded = await Future.wait([
+        cloud.profile(),
+        cloud.words(),
+        cloud.progress(),
+      ]);
+      if (cloud.token != token) return; // logged out in the meantime
+      profile = loaded[0] as Profile;
+      words = loaded[1] as List<SavedWord>;
+      progress = loaded[2] as Progress;
+      error = null;
+    } on ApiException catch (failure) {
+      if (cloud.token != token) return;
+      if (failure.statusCode == 401) return _leave(); // the token was ended
+      error = failure.message;
+    }
+    notifyListeners();
+  }
+
+  Future<void> setServers({required String ai, required String cloud}) async {
+    await store.saveServers(ai: ai, cloud: cloud);
+    this.ai.baseUrl = ai;
+    this.cloud.baseUrl = cloud;
+    notifyListeners();
+    if (session == Session.loggedIn) await refresh();
+  }
+
+  Future<void> updateProfile(Map<String, Object> changes) async {
+    profile = await cloud.updateProfile(changes);
+    notifyListeners();
+  }
+
+  Future<SavedWord> saveWord(Guess guess, {Uint8List? photo}) async {
+    final word = await cloud.saveWord(guess, photo: photo);
+    await refresh();
+    return word;
+  }
+
+  Future<void> deleteWord(SavedWord word) async {
+    await cloud.deleteWord(word.id);
+    await refresh();
+  }
+
+  SavedWord? wordById(int id) => words.where((w) => w.id == id).firstOrNull;
+
+  /// Play a word or sentence with the native voice.
+  Future<void> speak(String text) async => voice.play(await ai.speak(text));
+}
