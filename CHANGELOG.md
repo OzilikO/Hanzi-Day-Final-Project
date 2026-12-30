@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.4.0...v0.5.0) (2026-12-30)
+
+### Features
+
+* add the Django cloud server with accounts and profiles ([34d56c6](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/34d56c672b2978815bd6264d786eaf952dfa4df6))
+* teach a photographed word with an example and its characters ([ea5c2ac](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/ea5c2acc9efa48fba0df9494963cf9faa5e2937f))
+
 ## [0.4.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.3.0...v0.4.0) (2026-12-26)
 
 ### Features
