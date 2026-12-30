@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.10.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.9.0...v0.10.0) (2026-12-30)
+
+### Features
+
+* find the word for a photo on the phone with RT-DETRv2 ([cb2a266](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/cb2a2664dde4c7bccd378d6ad8b576f4811e96e8))
+
 ## [0.9.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.8.0...v0.9.0) (2026-12-30)
 
 ### Features
