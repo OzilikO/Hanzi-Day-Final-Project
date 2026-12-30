@@ -15,9 +15,36 @@ applies them for all words, and adds the 3 + 3 rule.
 
 from dataclasses import dataclass
 
-from pypinyin import Style, pinyin
+from pypinyin import Style, load_phrases_dict, pinyin
 
 NEUTRAL = 5
+
+# Readings that pypinyin gets wrong: characters with two readings, and light
+# (neutral) syllables that it writes with a full tone.
+load_phrases_dict(
+    {
+        word: [[syllable] for syllable in reading.split()]
+        for word, reading in {
+            "长椅": "cháng yǐ",
+            "行李": "xíng li",
+            "行李箱": "xíng li xiāng",
+            "风筝": "fēng zheng",
+            "这只": "zhè zhī",
+            "跑得": "pǎo de",
+            "爸爸": "bà ba",
+            "妈妈": "mā ma",
+            "妹妹": "mèi mei",
+            "谢谢": "xiè xie",
+            "朋友": "péng you",
+            "东西": "dōng xi",
+            "喜欢": "xǐ huan",
+            "漂亮": "piào liang",
+            "舒服": "shū fu",
+            "窗户": "chuāng hu",
+            "晚上": "wǎn shang",
+        }.items()
+    }
+)
 
 
 @dataclass(frozen=True)

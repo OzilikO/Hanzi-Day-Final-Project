@@ -29,6 +29,7 @@ from pathlib import Path
 from flask import Flask, Response, jsonify, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 
+from lessons.lesson import LessonBook
 from pronunciation.attempts import (
     discard_takes,
     load_attempts,
@@ -110,6 +111,7 @@ def create_app(
     spoken: dict[str, bytes] = {}  # /api/speak answers, kept to save Azure calls
     tasks = tasks if tasks is not None else load_tasks()
     tasks_by_id = {task.id: task for task in tasks}
+    lessons = LessonBook.load()
 
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
@@ -162,7 +164,10 @@ def create_app(
         start = time.perf_counter()
         detections = recognizer.detect(image)
         milliseconds = (time.perf_counter() - start) * 1000
-        guesses = vocabulary.guesses(detections, MAX_GUESSES)
+        guesses = [
+            {**guess, "category": lessons.category(guess["han"])}
+            for guess in vocabulary.guesses(detections, MAX_GUESSES)
+        ]
 
         logger.info(
             "recognize from %s with %s: %s (%.0f ms)",
@@ -300,6 +305,14 @@ def create_app(
                 ],
             }
         )
+
+    @app.get("/api/lesson")
+    def lesson():
+        """Everything the app needs to teach a photographed word."""
+        syllables, problem = practice_word(request.args.get("word"))
+        if problem:
+            return problem
+        return jsonify(lessons.lesson("".join(s.han for s in syllables)))
 
     @app.get("/api/speak")
     def speak():

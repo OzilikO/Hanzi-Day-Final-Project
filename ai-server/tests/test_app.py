@@ -89,6 +89,7 @@ def test_recognize_returns_the_best_three_words(client):
         "han": "杯子",
         "py": "bēizi",
         "en": "cup",
+        "category": "kitchen",
         "score": 0.81,
         "box": {"x": 10, "y": 5, "width": 12, "height": 14},
     }

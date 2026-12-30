@@ -1,0 +1,82 @@
+# One word per line: word | COCO group | measure word | example sentence | its English meaning
+# The sentences are written for this project (beginner level, HSK 1-2 grammar).
+人|person|个|这里有很多人。|There are many people here.
+自行车|vehicle|辆|我骑自行车去学校。|I ride a bicycle to school.
+汽车|vehicle|辆|这辆汽车很新。|This car is very new.
+摩托车|vehicle|辆|他有一辆摩托车。|He has a motorcycle.
+飞机|vehicle|架|我坐飞机去中国。|I go to China by plane.
+公交车|vehicle|辆|我们坐公交车回家。|We take the bus home.
+火车|vehicle|列|火车几点开？|What time does the train leave?
+卡车|vehicle|辆|那辆卡车很大。|That truck is very big.
+船|vehicle|条|我们坐船去。|We go by boat.
+红绿灯|outdoor|个|前面有一个红绿灯。|There is a traffic light ahead.
+消防栓|outdoor|个|消防栓是红色的。|The fire hydrant is red.
+停车标志|outdoor|个|你看见停车标志了吗？|Did you see the stop sign?
+停车计时器|outdoor|个|停车计时器在哪儿？|Where is the parking meter?
+长椅|outdoor|条|他坐在长椅上。|He is sitting on the bench.
+鸟|animal|只|树上有一只鸟。|There is a bird in the tree.
+猫|animal|只|我家有一只猫。|My family has a cat.
+狗|animal|只|这只狗很可爱。|This dog is very cute.
+马|animal|匹|那匹马跑得很快。|That horse runs very fast.
+羊|animal|只|山上有很多羊。|There are many sheep on the mountain.
+牛|animal|头|这头牛很大。|This cow is very big.
+大象|animal|头|大象喜欢吃香蕉。|Elephants like to eat bananas.
+熊|animal|只|熊喜欢吃鱼。|Bears like to eat fish.
+斑马|animal|匹|斑马是黑白的。|Zebras are black and white.
+长颈鹿|animal|只|长颈鹿很高。|Giraffes are very tall.
+背包|accessory|个|我的背包在哪儿？|Where is my backpack?
+雨伞|accessory|把|下雨了，你有雨伞吗？|It's raining. Do you have an umbrella?
+手提包|accessory|个|这个手提包很漂亮。|This handbag is very pretty.
+领带|accessory|条|爸爸有一条蓝色的领带。|Dad has a blue tie.
+行李箱|accessory|个|我的行李箱很重。|My suitcase is very heavy.
+飞盘|sports|个|狗喜欢玩飞盘。|The dog likes playing frisbee.
+滑雪板|sports|副|我想买一副滑雪板。|I want to buy a pair of skis.
+单板滑雪板|sports|块|这块单板滑雪板是我的。|This snowboard is mine.
+球|sports|个|我们去打球吧。|Let's go play ball.
+风筝|sports|只|春天我们放风筝。|In spring we fly kites.
+棒球棒|sports|根|他有一根棒球棒。|He has a baseball bat.
+棒球手套|sports|只|这只棒球手套很旧。|This baseball glove is very old.
+滑板|sports|块|弟弟会玩滑板。|My little brother can skateboard.
+冲浪板|sports|块|海边有一块冲浪板。|There is a surfboard by the sea.
+网球拍|sports|支|我的网球拍很轻。|My tennis racket is very light.
+瓶子|kitchen|个|瓶子里有水。|There is water in the bottle.
+酒杯|kitchen|个|桌子上有两个酒杯。|There are two wine glasses on the table.
+杯子|kitchen|个|我的杯子是白色的。|My cup is white.
+叉子|kitchen|把|请给我一把叉子。|Please give me a fork.
+刀|kitchen|把|小心，这把刀很快。|Careful, this knife is very sharp.
+勺子|kitchen|把|我用勺子喝汤。|I eat soup with a spoon.
+碗|kitchen|个|我吃了两碗米饭。|I ate two bowls of rice.
+香蕉|food|根|我每天吃一根香蕉。|I eat a banana every day.
+苹果|food|个|这个苹果很甜。|This apple is very sweet.
+三明治|food|个|我早饭吃三明治。|I eat a sandwich for breakfast.
+橙子|food|个|橙子多少钱一斤？|How much are oranges per half kilo?
+西兰花|food|棵|西兰花很健康。|Broccoli is very healthy.
+胡萝卜|food|根|兔子爱吃胡萝卜。|Rabbits love to eat carrots.
+热狗|food|个|我想吃热狗。|I want to eat a hot dog.
+披萨|food|块|我们晚上吃披萨。|We are having pizza tonight.
+甜甜圈|food|个|甜甜圈太甜了。|Donuts are too sweet.
+蛋糕|food|块|生日快乐，请吃蛋糕！|Happy birthday, please have some cake!
+椅子|furniture|把|请坐这把椅子。|Please sit on this chair.
+沙发|furniture|张|猫在沙发上睡觉。|The cat is sleeping on the sofa.
+盆栽|furniture|盆|窗户旁边有一盆盆栽。|There is a potted plant by the window.
+床|furniture|张|这张床很舒服。|This bed is very comfortable.
+餐桌|furniture|张|餐桌上有很多菜。|There are many dishes on the dining table.
+马桶|furniture|个|马桶坏了。|The toilet is broken.
+电视|electronic|台|我们一起看电视吧。|Let's watch TV together.
+笔记本电脑|electronic|台|我的笔记本电脑很贵。|My laptop is very expensive.
+鼠标|electronic|个|这个鼠标不好用。|This mouse does not work well.
+遥控器|electronic|个|遥控器在沙发上。|The remote control is on the sofa.
+键盘|electronic|个|我买了一个新键盘。|I bought a new keyboard.
+手机|electronic|部|你的手机号码是多少？|What is your phone number?
+微波炉|appliance|台|微波炉在厨房里。|The microwave is in the kitchen.
+烤箱|appliance|台|妈妈用烤箱做蛋糕。|Mom makes cakes with the oven.
+烤面包机|appliance|台|这台烤面包机很小。|This toaster is very small.
+水槽|appliance|个|碗在水槽里。|The bowls are in the sink.
+冰箱|appliance|台|牛奶在冰箱里。|The milk is in the refrigerator.
+书|indoor|本|我喜欢看书。|I like reading books.
+钟|indoor|个|墙上有一个钟。|There is a clock on the wall.
+花瓶|indoor|个|花瓶里有三朵花。|There are three flowers in the vase.
+剪刀|indoor|把|我可以用你的剪刀吗？|May I use your scissors?
+泰迪熊|indoor|只|妹妹有一只泰迪熊。|My little sister has a teddy bear.
+吹风机|indoor|个|吹风机的声音很大。|The hair dryer is very loud.
+牙刷|indoor|支|我要买一支新牙刷。|I want to buy a new toothbrush.
