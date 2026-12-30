@@ -35,8 +35,21 @@ threads.
 
 The 16-bit file gives the same three words as the 32-bit one on 309 of 311
 photos, at half the size, so it is the one to try on the phone. The 8-bit file is
-20 times slower here, so its accuracy was not measured. The time on the phone is
-still to be measured.
+20 times slower here, so its accuracy was not measured.
+
+On the phone (Galaxy S23 FE; table and method in `phone-benchmark/README.md`):
+
+- RT-DETRv2 finds the same as on the PC (88% in the 3 words, MediaPipe 79%) and
+  needs 0.5 to 0.6 s per photo; MediaPipe needs 0.05 to 0.06 s. Half a second is
+  fine for one photo, so the better model is now the default, on the phone.
+- Sending the photo to the PC's graphics card is often faster (0.22 s), but the
+  Wi-Fi makes it uneven: 10% of the photos took 1.2 s or more, while the PC itself
+  always needed about 0.1 s.
+- On the phone it also works without the PC, and the model does not need the photo
+  to leave the phone.
+- Not every accelerator helps: XNNPACK was twice as slow as the plain processor.
+- Found by testing on the phone: the release build of the app stopped at the start,
+  because the code shrinker removed a class of ML Kit. No unit test could see it.
 
 ## 2. Pronunciation: why our own tone check is needed
 

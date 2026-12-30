@@ -16,6 +16,15 @@ class Guess {
   final String category; // group of the object, e.g. "kitchen"
   final double? score; // 0-1, how sure the model is
 
+  Guess withScore(double score) => Guess(
+    han: han,
+    pinyin: pinyin,
+    english: english,
+    label: label,
+    category: category,
+    score: score,
+  );
+
   factory Guess.fromJson(Map<String, dynamic> json) => Guess(
     han: json['han'] as String,
     pinyin: json['py'] as String,

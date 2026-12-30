@@ -123,6 +123,7 @@ void main() {
       ai: ai,
       voice: FakeVoice(),
       handwriting: FakeHandwriting(),
+      photoModel: FakePhotoModel(),
     );
     await state.signUp(
       username: 'live-${random.nextInt(1 << 32)}',

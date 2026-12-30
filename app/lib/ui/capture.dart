@@ -58,7 +58,7 @@ Future<void> captureWord(BuildContext context) async {
   if (context.mounted) await openPage(context, ResultPage(photo: photo));
 }
 
-/// The photo with the word the AI server found; the learner confirms it,
+/// The photo with the word the model found; the learner confirms it,
 /// picks another guess or types the word.
 class ResultPage extends StatefulWidget {
   const ResultPage({super.key, required this.photo});
@@ -70,7 +70,9 @@ class ResultPage extends StatefulWidget {
 }
 
 class _ResultPageState extends State<ResultPage> {
-  List<Guess>? _guesses; // null while the server looks at the photo
+  List<Guess>? _guesses; // null while the model looks at the photo
+  bool _onPhone = false; // who found them: the phone or the AI server
+  double? _download; // 0 to 1 while the model is downloaded
   Guess? _chosen;
   String? _error;
   bool _saving = false;
@@ -82,13 +84,22 @@ class _ResultPageState extends State<ResultPage> {
   }
 
   Future<void> _recognize() async {
-    setState(() => _error = _guesses = null);
+    setState(() {
+      _error = _guesses = null;
+      _download = null;
+    });
     try {
-      final guesses = await context.read<AppState>().ai.recognize(widget.photo);
+      final result = await context.read<AppState>().recognize(
+        widget.photo,
+        onDownload: (part) {
+          if (mounted) setState(() => _download = part < 1 ? part : null);
+        },
+      );
       if (!mounted) return;
       setState(() {
-        _guesses = guesses;
-        _chosen = guesses.firstOrNull;
+        _guesses = result.guesses;
+        _onPhone = result.onPhone;
+        _chosen = result.guesses.firstOrNull;
       });
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -155,12 +166,17 @@ class _ResultPageState extends State<ResultPage> {
     }
     final guesses = _guesses;
     if (guesses == null) {
-      return const [
+      return [
         Padding(
-          padding: EdgeInsets.all(28),
-          child: Center(child: CircularProgressIndicator()),
+          padding: const EdgeInsets.all(28),
+          child: Center(child: CircularProgressIndicator(value: _download)),
         ),
-        Text('Finding the word…', textAlign: TextAlign.center),
+        Text(switch (_download) {
+          null => 'Finding the word…',
+          final part =>
+            'Getting the photo model, only this once: '
+                '${(part * 100).floor()}% of 41 MB',
+        }, textAlign: TextAlign.center),
       ];
     }
     final chosen = _chosen;
@@ -187,7 +203,9 @@ class _ResultPageState extends State<ResultPage> {
             SpeakButton(chosen.han),
             if (chosen.score case final score?)
               Text(
-                'The model is ${(score * 100).round()}% sure. Is this right?',
+                'The model on ${_onPhone ? 'your phone' : 'the AI server'} is '
+                '${(score * 100).round()}% sure. Is this right?',
+                textAlign: TextAlign.center,
                 style: const TextStyle(color: HanziColors.muted),
               ),
             const SizedBox(height: 12),

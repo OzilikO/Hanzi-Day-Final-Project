@@ -11,7 +11,7 @@ Ozan İnan, Izmir Institute of Technology.
 
 | Folder | What it is | Status |
 |---|---|---|
-| [`app/`](app) | Flutter app: photograph, learn, say, write, review | working, not yet tried on a phone |
+| [`app/`](app) | Flutter app: photograph (RT-DETRv2 on the phone finds the word), learn, say, write, review | working; so far only the photo model was tested on a real phone |
 | [`ai-server/`](ai-server) | Flask AI server on my computer: photo → Chinese words (MediaPipe or Hugging Face), lesson for each word, pronunciation and tone feedback (three speech models + Azure AI Speech), AI tutor | working |
 | [`cloud-server/`](cloud-server) | Django server in Docker: accounts and profiles, saved words with photos, review schedule, progress | working, not yet deployed |
 
@@ -25,7 +25,7 @@ Ozan İnan, Izmir Institute of Technology.
 | 6 | Docker | `cloud-server/Dockerfile`, `compose.yaml` |
 | 7 | PyTorch, comparing models side by side | `ai-server/compare_models.py` and its page `/compare` |
 | 8 | MediaPipe | object detection in `ai-server/recognition/`; hands and face planned |
-| 9 | Hugging Face Transformers | speech models in `ai-server/pronunciation/`, detectors in `ai-server/recognition/` |
+| 9 | Hugging Face Transformers | speech models in `ai-server/pronunciation/`, detectors in `ai-server/recognition/` and on the phone (`app/`, measured in `phone-benchmark/`) |
 | 10 | Flutter + Flask + Django | `app/`, `ai-server/`, `cloud-server/` |
 | 11 | CI/CD, semantic versioning | `.github/workflows/`, `release.config.js` |
 | 12 | AI agents (CrewAI) | the tutor in `ai-server/tutor/` |

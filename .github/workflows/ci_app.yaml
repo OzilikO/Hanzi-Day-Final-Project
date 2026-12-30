@@ -1,14 +1,23 @@
 # Checks of the Flutter app: format, lint, tests, and an Android build that can
-# be downloaded from the run. Runs only when app/ changes.
+# be downloaded from the run. The phone benchmark uses the app's photo detector,
+# so it is built here too. Runs only when one of them changes.
 name: CI App
 
 on:
   pull_request:
     branches: [main]
-    paths: ["app/**", ".github/workflows/ci_app.yaml"]
+    paths:
+      - "app/**"
+      - "phone-benchmark/**"
+      - "ai-server/recognition/coco_words.json"
+      - ".github/workflows/ci_app.yaml"
   push:
     branches: [main]
-    paths: ["app/**", ".github/workflows/ci_app.yaml"]
+    paths:
+      - "app/**"
+      - "phone-benchmark/**"
+      - "ai-server/recognition/coco_words.json"
+      - ".github/workflows/ci_app.yaml"
 
 permissions:
   contents: read
@@ -33,6 +42,22 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test test_live
       - run: flutter analyze
       - run: flutter test
+
+  benchmark:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: phone-benchmark
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.5.0"
+      - run: gradle --console=plain :app:assembleRelease
 
   build:
     needs: test

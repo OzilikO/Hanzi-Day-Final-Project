@@ -6,7 +6,9 @@ import 'package:hanziday/main.dart';
 import 'package:hanziday/services/ai_api.dart';
 import 'package:hanziday/services/cloud_api.dart';
 import 'package:hanziday/services/device_store.dart';
+import 'package:hanziday/models/word.dart';
 import 'package:hanziday/services/handwriting.dart';
+import 'package:hanziday/services/photo_model.dart';
 import 'package:hanziday/services/voice.dart';
 import 'package:hanziday/state/app_state.dart';
 import 'package:http/http.dart' as http;
@@ -62,6 +64,16 @@ class FakeHandwriting implements HandwritingRecognizer {
     this.strokes = strokes;
     return answer;
   }
+}
+
+class FakePhotoModel implements PhotoModel {
+  List<Guess>? answer; // null: the model does not work on this phone
+
+  @override
+  Future<List<Guess>> recognize(
+    Uint8List photo, {
+    void Function(double part)? onDownload,
+  }) async => answer ?? (throw StateError('no model'));
 }
 
 /// Both servers in memory: answers like the real ones and keeps the requests.
@@ -264,6 +276,7 @@ class TestApp {
       ai: AiApi(baseUrl: '', client: servers.client),
       voice: voice,
       handwriting: handwriting,
+      photoModel: photoModel,
     );
   }
 
@@ -271,6 +284,7 @@ class TestApp {
   final servers = FakeServers();
   final voice = FakeVoice();
   final handwriting = FakeHandwriting();
+  final photoModel = FakePhotoModel();
   late final AppState state;
 
   /// Start on a small phone (360 x 640), where layouts overflow first.

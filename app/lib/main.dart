@@ -5,6 +5,7 @@ import 'services/ai_api.dart';
 import 'services/cloud_api.dart';
 import 'services/device_store.dart';
 import 'services/handwriting.dart';
+import 'services/photo_model.dart';
 import 'services/voice.dart';
 import 'state/app_state.dart';
 import 'ui/auth_page.dart';
@@ -21,6 +22,7 @@ void main() {
     ai: AiApi(baseUrl: DeviceStore.defaultAiUrl),
     voice: PhoneVoice(),
     handwriting: MlKitHandwriting(),
+    photoModel: RtDetrModel(),
   );
   state.start();
   runApp(HanziDayApp(state: state));

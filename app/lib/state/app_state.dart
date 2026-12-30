@@ -9,6 +9,7 @@ import '../services/api_client.dart';
 import '../services/cloud_api.dart';
 import '../services/device_store.dart';
 import '../services/handwriting.dart';
+import '../services/photo_model.dart';
 import '../services/voice.dart';
 
 enum Session { loading, loggedOut, loggedIn }
@@ -21,6 +22,7 @@ class AppState extends ChangeNotifier {
     required this.ai,
     required this.voice,
     required this.handwriting,
+    required this.photoModel,
   });
 
   final DeviceStore store;
@@ -28,6 +30,7 @@ class AppState extends ChangeNotifier {
   final AiApi ai;
   final Voice voice;
   final HandwritingRecognizer handwriting;
+  final PhotoModel photoModel;
 
   Session session = Session.loading;
   Profile? profile;
@@ -144,6 +147,21 @@ class AppState extends ChangeNotifier {
   Future<void> updateProfile(Map<String, Object> changes) async {
     profile = await cloud.updateProfile(changes);
     notifyListeners();
+  }
+
+  /// The words for a photo: by the model on the phone, or by the AI server when
+  /// that does not work (no internet for its download, an old phone).
+  Future<({List<Guess> guesses, bool onPhone})> recognize(
+    Uint8List photo, {
+    void Function(double part)? onDownload,
+  }) async {
+    try {
+      final guesses = await photoModel.recognize(photo, onDownload: onDownload);
+      return (guesses: guesses, onPhone: true);
+    } catch (error) {
+      debugPrint('Photo model: $error');
+      return (guesses: await ai.recognize(photo), onPhone: false);
+    }
   }
 
   Future<SavedWord> saveWord(Guess guess, {Uint8List? photo}) async {

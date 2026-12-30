@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hanziday/models/word.dart';
 import 'package:hanziday/ui/capture.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -92,9 +93,28 @@ void main() {
           ),
         );
     await tester.pumpAndSettle();
-    expect(find.text('The model is 81% sure. Is this right?'), findsOneWidget);
+    // This phone has no model, so the server finds the words.
+    expect(find.textContaining('the AI server is 81% sure'), findsOneWidget);
     await tapOn(tester, find.text('wǎn · bowl'));
-    expect(find.text('The model is 40% sure. Is this right?'), findsOneWidget);
+    expect(find.textContaining('the AI server is 40% sure'), findsOneWidget);
+  });
+
+  testWidgets('the phone finds the word without the server', (tester) async {
+    final app = TestApp(token: 'secret');
+    app.photoModel.answer = const [
+      Guess(han: '杯子', pinyin: 'bēizi', english: 'cup', score: 0.9),
+    ];
+    await app.start(tester);
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => ResultPage(photo: Uint8List.fromList(_png)),
+          ),
+        );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('your phone is 90% sure'), findsOneWidget);
+    expect(app.servers.log, isNot(contains('POST /api/recognize')));
   });
 
   testWidgets('the lesson teaches use and characters', (tester) async {
