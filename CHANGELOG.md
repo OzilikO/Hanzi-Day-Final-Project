@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.6.0...v0.7.0) (2026-12-30)
+
+### Features
+
+* speech models check the tones, compare detectors, add an AI tutor ([8b50c36](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/8b50c36f1239a22a72a540392513d0a50d07ffe7))
+* tutor card and chat in the app ([90c55d4](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/90c55d49eae891c5eaf6ddb113794f12e379a034))
+
 ## [0.6.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.5.0...v0.6.0) (2026-12-30)
 
 ### Features
