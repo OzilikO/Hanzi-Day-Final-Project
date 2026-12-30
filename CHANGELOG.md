@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.8.0...v0.9.0) (2026-12-30)
+
+### Features
+
+* Qwen as the tutor's model, on one fixed host ([ed042c3](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/ed042c3bde1999406d086f6187948091ca5914a9))
+
 ## [0.8.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.7.0...v0.8.0) (2026-12-30)
 
 ### Features
