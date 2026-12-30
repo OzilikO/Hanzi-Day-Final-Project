@@ -117,7 +117,8 @@ class ReviewView(WordView):
         serializer.is_valid(raise_exception=True)
         word = self.word(pk, lock=True)
         word.review(serializer.validated_data["rating"])
-        return Response(WordSerializer(word).data)
+        # With the next intervals: a forgotten word comes back in the session.
+        return Response(ReviewWordSerializer(word).data)
 
 
 class PracticeView(WordView):

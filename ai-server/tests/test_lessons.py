@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from test_pronunciation import make_client
+from test_pronunciation import FakeAssessor, make_client
 
 from lessons.lesson import LessonBook, sentence_pinyin
 from pronunciation.syllables import syllables_for
@@ -64,3 +64,11 @@ def test_api_lesson():
     assert own["characters"][0]["strokes"]  # 手 is also in 手机
     assert own["characters"][1]["strokes"] == []
     assert client.get("/api/lesson?word=cup").status_code == 400
+
+
+def test_every_example_can_be_listened_to(book):
+    client = make_client(FakeAssessor())
+    for example in book.examples.values():
+        response = client.get(f"/api/speak?word={example.sentence}")
+        assert response.status_code == 200, example.sentence
+    assert client.get(f"/api/speak?word={'好' * 25}").status_code == 400

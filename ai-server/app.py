@@ -49,6 +49,7 @@ from recognition.vocabulary import Vocabulary
 MAX_UPLOAD_MB = 15
 MAX_GUESSES = 3  # the best guess plus two "other guesses", like the app design
 MAX_WORD_LENGTH = 8  # characters; the app practises words and short phrases
+MAX_SENTENCE_LENGTH = 24  # for listening to an example sentence
 FROM_ENV = object()  # create_app default: read the Azure key from .env
 DEMO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo")
 # The project version, written by semantic-release (see release.config.js).
@@ -185,15 +186,13 @@ def create_app(
             }
         )
 
-    def practice_word(text: str | None):
+    def practice_word(text: str | None, limit: int = MAX_WORD_LENGTH):
         """The syllables of a word to practise, or an error response."""
         text = (text or "").strip()
         if not text:
             return None, error("Send the Chinese word in the field 'word'.", 400)
-        if len(text) > MAX_WORD_LENGTH:
-            return None, error(
-                f"Send at most {MAX_WORD_LENGTH} characters at a time.", 400
-            )
+        if len(text) > limit:
+            return None, error(f"Send at most {limit} characters at a time.", 400)
         try:
             return syllables_for(text), None
         except ValueError as exception:
@@ -316,7 +315,9 @@ def create_app(
 
     @app.get("/api/speak")
     def speak():
-        syllables, problem = practice_word(request.args.get("word"))
+        syllables, problem = practice_word(
+            request.args.get("word"), MAX_SENTENCE_LENGTH
+        )
         if problem:
             return problem
         word = "".join(s.han for s in syllables)
