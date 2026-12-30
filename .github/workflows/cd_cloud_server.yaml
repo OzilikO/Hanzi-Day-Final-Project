@@ -1,0 +1,63 @@
+# Continuous deployment of the cloud server to the Azure VM (as in Mini
+# Project 4): after a release, the self-hosted runner on the VM builds the new
+# image and replaces the container. The data volume stays.
+#
+# It is off until the VM is ready. In the repository settings (Secrets and
+# variables -> Actions) add:
+#   variable DEPLOY_ENABLED = true
+#   variable SITE_ADDRESS   = the DNS name of the VM
+#   secret   DJANGO_SECRET_KEY
+name: CD Cloud Server
+
+on:
+  workflow_run:
+    workflows: ["CI Semantic Versioning"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-cloud-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event.workflow_run.conclusion == 'success')
+    runs-on: [self-hosted, linux]
+    defaults:
+      run:
+        working-directory: cloud-server
+    env:
+      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+      SITE_ADDRESS: ${{ vars.SITE_ADDRESS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main   # with the release commit that has the new VERSION
+
+      - name: Build and start the new version
+        run: |
+          echo "APP_VERSION=$(cat ../VERSION)" >> "$GITHUB_ENV"
+          export APP_VERSION="$(cat ../VERSION)"
+          docker compose up -d --build
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8000/ | grep "\"$APP_VERSION\""; then
+              echo "## Deployed version $APP_VERSION" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker compose logs web
+          exit 1
+
+      - name: Clean up old images
+        run: docker image prune -f

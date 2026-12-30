@@ -1,0 +1,9 @@
+# Cloud server of HanziDay (Python 3.12)
+Django>=6.0,<6.1
+djangorestframework>=3.16
+gunicorn>=23
+Pillow>=11
+# Ready-made spaced repetition scheduler (the one Anki uses)
+fsrs>=6.3,<7
+# Serves the CSS of the admin site from gunicorn
+whitenoise>=6.7

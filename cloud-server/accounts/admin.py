@@ -1,0 +1,9 @@
+from django.contrib import admin
+
+from .models import Profile
+
+
+@admin.register(Profile)
+class ProfileAdmin(admin.ModelAdmin):
+    list_display = ("user", "display_name", "level", "daily_goal", "created")
+    list_filter = ("level",)

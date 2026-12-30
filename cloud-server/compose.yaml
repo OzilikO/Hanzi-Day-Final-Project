@@ -1,0 +1,36 @@
+# The cloud server on the VM: Django behind Caddy.
+# Caddy gets a free HTTPS certificate by itself, so passwords and tokens are
+# never sent as plain text over the internet.
+services:
+  web:
+    build:
+      context: .
+      args:
+        APP_VERSION: ${APP_VERSION:-unknown}
+    image: hanziday-cloud:${APP_VERSION:-latest}
+    container_name: hanziday-cloud    # -> docker logs hanziday-cloud
+    restart: unless-stopped
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+      # localhost is for the health check of the deployment
+      DJANGO_ALLOWED_HOSTS: ${SITE_ADDRESS:-localhost},localhost
+    ports:
+      - "127.0.0.1:8000:8000"         # only from the VM itself
+    volumes:
+      - data:/data
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${SITE_ADDRESS:-localhost} --to web:8000
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certificates:/data
+    depends_on:
+      - web
+
+volumes:
+  data:
+  certificates:
