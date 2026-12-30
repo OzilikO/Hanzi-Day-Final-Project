@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.5.0...v0.6.0) (2026-12-30)
+
+### Features
+
+* add the Flutter app with accounts, lessons, speaking, writing and review ([bb25a22](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/bb25a22aecaedd1bbeaa80803df6471a36aa1530))
+
+### Bug Fixes
+
+* allow whole example sentences in /api/speak, return the next review dates ([faba6cc](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/faba6cc09a3a60c5b8ff5cfc388a95c196544d06))
+
 ## [0.5.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.4.0...v0.5.0) (2026-12-30)
 
 ### Features
