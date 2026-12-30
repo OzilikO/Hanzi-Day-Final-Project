@@ -91,6 +91,8 @@ def test_choose_takes_the_largest_object():
 
 def test_measures(tmp_path, monkeypatch):
     monkeypatch.setattr("recognition.benchmark.PHOTOS_DIR", tmp_path)
+    # The size comes from the files, and those of DETR are not on every computer.
+    monkeypatch.setattr(ModelInfo, "megabytes", 167)
     photos = [
         Photo("a.png", "cup", frozenset({"cup", "bowl"})),
         Photo("b.png", "bowl", frozenset({"cup", "bowl"})),
