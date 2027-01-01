@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.17.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.16.0...v0.17.0) (2027-01-01)
+
+### Features
+
+* help bot that answers questions about the app ([ef9c606](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/ef9c6069d09a9583e23335a55eccc42c1cd6379e))
+
 ## [0.16.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.15.0...v0.16.0) (2027-01-01)
 
 ### Features
