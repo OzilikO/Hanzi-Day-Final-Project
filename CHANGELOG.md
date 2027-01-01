@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.16.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.15.0...v0.16.0) (2027-01-01)
+
+### Features
+
+* check photos of writing on paper, hints for one stroke ([fc7e0fd](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/fc7e0fdbfd570046df5af2ad5025bf8564222c04))
+
 ## [0.15.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.14.0...v0.15.0) (2027-01-01)
 
 ### Features
