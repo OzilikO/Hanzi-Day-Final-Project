@@ -15,7 +15,7 @@ import 'fakes.dart';
 
 /// A hand whose points are all at one place.
 Hand hand(double x, double y, [String gesture = 'Pointing_Up']) =>
-    Hand(points: List.filled(21, Offset(x, y)), gesture: gesture, stretched: 1);
+    Hand(points: List.filled(21, Offset(x, y)), gesture: gesture, reach: 0.55);
 
 /// Right hand at [x], left hand open or closed; null: not in the picture.
 HandsPicture picture(int t, double? x, {bool? closed}) => (
@@ -73,6 +73,24 @@ void main() {
         ..update(picture(640, 0.6, closed: false))
         ..update(picture(680, 0.6, closed: false));
       expect(pen.down, isFalse);
+    });
+
+    test('at an angle the fingers decide', () {
+      bool? closed(double reach, [String gesture = 'None']) =>
+          Hand(points: const [], gesture: gesture, reach: reach).closed;
+      expect(closed(0.45), isTrue);
+      expect(closed(0.55), isNull);
+      expect(closed(0.65), isFalse);
+      expect(closed(0.65, 'Closed_Fist'), isTrue);
+
+      // A palm of 10 cm, all finger tips 4 cm in front of their knuckles.
+      final world = List.filled(63, 0.0);
+      for (final knuckle in [5, 9, 13, 17]) {
+        world[3 * knuckle + 1] = world[3 * (knuckle + 3) + 1] = 0.1;
+        world[3 * (knuckle + 3) + 2] = 0.04;
+      }
+      final hand = Hand.fromCamera(List.filled(42, 0), world, 'None');
+      expect(hand.reach, closeTo(0.4, 1e-9));
     });
 
     test('hands keep their roles when they come close', () {

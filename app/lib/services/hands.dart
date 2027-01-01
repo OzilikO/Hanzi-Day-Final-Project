@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
@@ -10,7 +11,7 @@ class Hand {
   const Hand({
     required this.points,
     required this.gesture,
-    required this.stretched,
+    required this.reach,
   });
 
   static const wrist = 0, indexTip = 8;
@@ -21,15 +22,19 @@ class Hand {
   /// MediaPipe's name, e.g. "Closed_Fist", "Open_Palm", or "None".
   final String gesture;
 
-  /// How many of the four fingers (without the thumb) are stretched.
-  final int stretched;
+  /// How far the finger tips are from their knuckles, on average of the four
+  /// fingers (without the thumb). 1 is the length of the palm.
+  final double reach;
 
-  /// true: closed, false: open, null: something between.
+  /// true: closed, false: open, null: something between. MediaPipe names the
+  /// gesture only when it sees the hand from the front, so the fingers decide
+  /// at an angle. Measured in 12 poses of a hand: closed up to 0.48, open from
+  /// 0.61 (docs/report-notes.md).
   bool? get closed => switch (gesture) {
     'Closed_Fist' => true,
     'Open_Palm' => false,
-    _ when stretched == 0 => true,
-    _ when stretched >= 3 => false,
+    _ when reach < 0.5 => true,
+    _ when reach > 0.6 => false,
     _ => null,
   };
 
@@ -40,13 +45,18 @@ class Hand {
     List<double> world,
     String gesture,
   ) {
-    double fromWrist(int point) {
+    double distance(int a, int b) {
       var sum = 0.0;
       for (var axis = 0; axis < 3; axis++) {
-        final d = world[3 * point + axis] - world[axis];
+        final d = world[3 * a + axis] - world[3 * b + axis];
         sum += d * d;
       }
-      return sum;
+      return sqrt(sum);
+    }
+
+    var tips = 0.0;
+    for (final knuckle in const [5, 9, 13, 17]) {
+      tips += distance(knuckle + 3, knuckle);
     }
 
     return Hand(
@@ -54,12 +64,7 @@ class Hand {
         for (var i = 0; i < 21; i++) Offset(1 - flat[2 * i], flat[2 * i + 1]),
       ],
       gesture: gesture,
-      // A stretched finger's tip is farther from the wrist than its middle
-      // joint (numbers 6, 10, 14, 18). 1.1 squared: clearly farther.
-      stretched: [
-        for (final joint in const [6, 10, 14, 18])
-          if (fromWrist(joint + 2) > 1.21 * fromWrist(joint)) joint,
-      ].length,
+      reach: tips / 4 / distance(wrist, 9),
     );
   }
 }

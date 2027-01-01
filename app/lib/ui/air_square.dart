@@ -81,10 +81,12 @@ class _AirSquareState extends State<AirSquare> {
   }
 
   /// The square on the picture, in parts of its width and height. It is on the
-  /// side of the writing hand, so the other hand has room beside or below it.
-  static const _width = 0.66;
+  /// side of the writing hand, so the other hand has room beside or below it. But
+  /// not at the edge: the writing hand must stay in the picture when its finger
+  /// is there.
+  static const _width = 0.66, _edge = 0.14;
   Rect get _square => Rect.fromLTWH(
-    _pen.rightHanded ? 1 - _width - 0.03 : 0.03,
+    _pen.rightHanded ? 1 - _width - _edge : _edge,
     0.04,
     _width,
     _width * _AirPainter.shape,
