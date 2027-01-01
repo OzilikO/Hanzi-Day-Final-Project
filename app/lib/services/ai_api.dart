@@ -35,6 +35,18 @@ class AiApi extends ApiClient {
     ];
   }
 
+  /// A photo of [han] written on paper.
+  Future<WritingPhoto> readHandwriting(String han, Uint8List photo) async {
+    final request = http.MultipartRequest('POST', url('/api/handwriting'))
+      ..fields['han'] = han
+      ..files.add(
+        http.MultipartFile.fromBytes('image', photo, filename: 'photo.jpg'),
+      );
+    return WritingPhoto.fromJson(
+      ApiClient.decode(await send(request, timeout: _slow)),
+    );
+  }
+
   Future<Lesson> lesson(String word) async => Lesson.fromJson(
     ApiClient.decode(await json('GET', '/api/lesson', query: {'word': word})),
   );

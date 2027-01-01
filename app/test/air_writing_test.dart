@@ -160,7 +160,7 @@ void main() {
           ),
         );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('In the air'));
+    await tester.tap(find.text('Air'));
     await tester.pump();
     expect(find.text('Starting the camera…'), findsOneWidget);
 
@@ -217,12 +217,12 @@ void main() {
           ),
         );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('In the air'));
+    await tester.tap(find.text('Air'));
     await tester.pump();
     app.handCamera.pictures.addError(PlatformException(code: 'camera_denied'));
     await tester.pump();
     expect(find.textContaining('needs the camera'), findsOneWidget);
-    await tester.tap(find.text('On the screen'));
+    await tester.tap(find.text('Screen'));
     await tester.pump();
     expect(find.bySemanticsLabel('Writing area for 人'), findsOneWidget);
   });

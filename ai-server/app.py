@@ -17,6 +17,9 @@ local IP address (http://192.168.x.x:5000):
                              phone's camera -> tips for the lips
                              optional: save=1, said="3 4", note="..." keeps
                              the attempt in recordings/ for testing
+    POST /api/handwriting -> photo (field "image") of a character on paper + the
+                             character (form field "han") -> what the model
+                             reads, and where every stroke is
     GET  /api/word?word=老师 -> pinyin and the tones to say (after tone sandhi)
     GET  /api/speak?word=苹果 -> a native voice saying the word (WAV)
                              optional: tones=21 -> said with those tones
@@ -74,6 +77,9 @@ from tutor.course import Course
 from tutor.learner import BadLearner, Learner
 from tutor.translate import NoTranslation, Translator
 from tutor.tutor import BadChat, Settings, Tutor, TutorError
+from writing.ink import NoInk
+from writing.photo import check_photo
+from writing.reader import Reader
 
 MAX_UPLOAD_MB = 15
 MAX_GUESSES = 3  # the best guess plus two "other guesses", like the app design
@@ -118,8 +124,10 @@ def create_app(
     tasks: list[Task] | None = None,
     tutor_settings: Settings | None | object = FROM_ENV,
     listener: Listener | None = None,
+    reader: Reader | None = None,
 ) -> Flask:
-    """`listener`: the speech models. Without them the pitch rules grade."""
+    """`listener`: the speech models. Without them the pitch rules grade.
+    `reader`: the model that reads handwriting. Without it, no photos of it."""
     recognizers = recognizers if recognizers is not None else load_recognizers()
     vocabulary = vocabulary or Vocabulary.load()
     default_model = default_model or os.environ.get("DEFAULT_MODEL", DEFAULT_MODEL)
@@ -166,6 +174,7 @@ def create_app(
                 "pronunciation": assessor is not None or listener is not None,
                 "pronunciation_method": ensemble.METHOD if listener else grader.METHOD,
                 "tutor": tutor_settings.model if tutor_settings else None,
+                "handwriting": reader is not None,
             }
         )
 
@@ -390,6 +399,42 @@ def create_app(
             logger.info("saved attempt %s", result["saved"])
         return jsonify(result)
 
+    @app.post("/api/handwriting")
+    def handwriting():
+        """A character written on paper: can it be read, where are the strokes?"""
+        if reader is None:
+            return error(
+                "Photos of handwriting are off: run download_models.py handwriting "
+                "on the AI server.",
+                503,
+            )
+        syllables, problem = practice_word(request.form.get("han"), 1)
+        if problem:
+            return problem
+        image, problem = uploaded_photo()
+        if problem:
+            return problem
+        han = syllables[0].han
+        medians = lessons.characters.get(han, {}).get("medians", [])
+        start = time.perf_counter()
+        try:
+            result = check_photo(image, han, medians, reader)
+        except NoInk as exception:
+            return error(str(exception), 422)
+        except RuntimeError as exception:  # e.g. the graphics card is full
+            logger.error("The handwriting model failed: %s", exception)
+            return error("The photo could not be read. Try again.", 503)
+        milliseconds = (time.perf_counter() - start) * 1000
+        logger.info(
+            "handwriting of %s: read %s, %d of %d strokes (%.0f ms)",
+            han,
+            "".join(result["candidates"]),
+            sum(stroke is not None for stroke in result["strokes"]),
+            len(medians),
+            milliseconds,
+        )
+        return jsonify({**result, "milliseconds": round(milliseconds, 1)})
+
     @app.get("/api/word")
     def word_info():
         syllables, problem = practice_word(request.args.get("word"))
@@ -572,4 +617,5 @@ def create_app(
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
     # 0.0.0.0 = reachable from the phone on the same network, not only localhost.
-    create_app(listener=Listener.load()).run(host="0.0.0.0", port=port, threaded=True)
+    server = create_app(listener=Listener.load(), reader=Reader.load())
+    server.run(host="0.0.0.0", port=port, threaded=True)

@@ -66,6 +66,31 @@ void main() {
     expect(tips(wrong), ['Stroke 1 goes the other way: start at the left.']);
   });
 
+  test('on paper: size and place, but no order and direction', () {
+    List<String> onPaper(
+      List<List<Offset>?> strokes, [
+      List<List<Offset>> extra = const [],
+    ]) => [
+      for (final tip in StrokeCheck.onPaper(cup, strokes, extra: extra).tips)
+        tip.text,
+    ];
+    expect(onPaper(good), isEmpty);
+    expect(onPaper([...good]..[4] = null), [
+      'Stroke 5 is missing or joined with another one. Lift the pen after '
+          'every stroke.',
+    ]);
+    expect(onPaper(moved(good, left, (p) => p.translate(-0.15, 0))), [
+      '木 (left) and 不 (right) are too far apart.',
+    ]);
+    expect(
+      onPaper(good, [
+        [const Offset(0.1, 0.9), const Offset(0.5, 0.95)],
+      ]),
+      ['One stroke does not belong to the character.'],
+    );
+    expect(onPaper([]), isEmpty); // can't be told apart
+  });
+
   test('missing and extra strokes', () {
     expect(tips([...good]..removeAt(4)).first, startsWith('Stroke 5 is missi'));
     expect(

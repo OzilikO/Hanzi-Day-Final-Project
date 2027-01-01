@@ -17,13 +17,21 @@ so that needs internet once:
 - **Handwriting**: Google ML Kit digital ink reads the character. `stroke_check.dart`
   compares the strokes with the model: order, direction, size and distance of strokes
   and parts.
+  A photo of writing on paper goes to the AI server instead, which reads it and finds
+  the strokes; the same file then compares them.
 - **Hands**: MediaPipe's gesture recognizer (8 MB) on the front camera, for
   writing in the air. The pictures are not stored or sent.
 - **Lips**: MediaPipe's face model (4 MB) on the front camera, for *Say it*.
 
+### Writing
+
+*Write it* has three ways: on the screen, in the air, and on paper with a photo.
+**Hint** shows the next stroke only, until it is written. **Show trace** shows the whole
+character in gray to write over.
+
 ### Writing in the air
 
-*Write it* → *In the air*. Stand the phone on the desk and show both hands. The
+*Write it* → *Air*. Stand the phone on the desk and show both hands. The
 index finger of one hand is the pen. The other hand is the button: closed, the pen
 is down; open, it is up. The arrows button swaps the hands.
 

@@ -1,10 +1,12 @@
 import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:io';
 import 'dart:ui' show ImageByteFormat;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hanziday/models/word.dart';
 import 'package:hanziday/ui/capture.dart';
+import 'package:hanziday/ui/strokes.dart';
 import 'package:hanziday/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -270,6 +272,108 @@ void main() {
         jsonDecode(app.servers.last('/api/words/1/practices').body) as Map;
     expect((kept['kind'], kept['score']), ('writing', 85));
     expect(find.text('Write it'), findsOneWidget); // back on the lesson
+  });
+
+  group('the writing page', () {
+    Future<TestApp> open(WidgetTester tester) async {
+      final app = TestApp(token: 'secret')..servers.words = [cup];
+      // A Galaxy S23 FE.
+      await app.start(tester, size: const Size(384, 832));
+      await tapOn(tester, find.text('杯子'));
+      await tapOn(tester, find.text('Write it'));
+      return app;
+    }
+
+    Finder paper() => find.bySemanticsLabel('Writing area for 杯');
+    StrokePainter painter(WidgetTester tester, Finder area) =>
+        tester
+                .widgetList<CustomPaint>(
+                  find.descendant(
+                    of: area,
+                    matching: find.byType(CustomPaint),
+                    matchRoot: true,
+                  ),
+                )
+                .first
+                .painter!
+            as StrokePainter;
+
+    testWidgets('a hint shows one stroke, the trace all', (tester) async {
+      await open(tester);
+      StrokePainter now() => painter(tester, paper());
+      expect((now().guide, now().highlight), (true, null));
+      await tapOn(tester, find.text('Hide trace'));
+      expect((now().guide, now().highlight), (false, null));
+      await tapOn(tester, find.text('Hint'));
+      expect((now().guide, now().highlight), (false, 0));
+
+      // The hint stays while its stroke is written, the next one is not shown.
+      final box = tester.getRect(paper());
+      final finger = await tester.startGesture(
+        box.centerLeft + const Offset(40, 0),
+      );
+      await finger.moveBy(const Offset(200, 0));
+      await tester.pump();
+      expect(now().highlight, 0);
+      await finger.up();
+      await tester.pump();
+      expect(now().highlight, null);
+
+      await tapOn(tester, find.text('Hint'));
+      expect(now().highlight, 1);
+      await tapOn(tester, find.byTooltip('Undo'));
+      expect((now().highlight, now().ink.length), (null, 0));
+      await tapOn(tester, find.text('Show trace'));
+      expect(now().guide, true);
+    });
+
+    testWidgets('a photo of writing on paper', (tester) async {
+      final app = await open(tester);
+      final file = File('test/data/air_writing.json').absolute.path;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/image_picker'),
+        (call) async => file, // any file: the server is not real
+      );
+      await tapOn(tester, find.text('Photo'));
+      expect(find.bySemanticsLabel('How 杯 is written'), findsOneWidget);
+      await tapOn(tester, find.text('Hint'));
+      await tapOn(tester, find.text('Hint'));
+      final sheet = find.bySemanticsLabel('How 杯 is written');
+      expect(painter(tester, sheet).highlight, 1);
+
+      Future<void> photograph() async {
+        await tester.ensureVisible(find.text('Take a photo'));
+        await tester.runAsync(() async {
+          await tester.tap(find.text('Take a photo'));
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        });
+        await tester.pumpAndSettle();
+      }
+
+      await photograph(); // an empty sheet
+      expect(find.textContaining('see any writing'), findsOneWidget);
+
+      app.servers.handwriting = {
+        'candidates': ['林', '杯'],
+        'strokes': [
+          [
+            [0.1, 0.42],
+            [0.9, 0.42],
+          ],
+          null,
+        ],
+        'extra': <Object>[],
+        'picture': base64Encode(_png),
+      };
+      await photograph();
+      expect(app.servers.last('/api/handwriting').body, contains('name="han"'));
+      expect(find.textContaining('it looks more like 林.'), findsOneWidget);
+      expect(find.textContaining('Stroke 2 is missing'), findsOneWidget);
+      expect(find.bySemanticsLabel('Your writing of 杯'), findsOneWidget);
+
+      await tapOn(tester, find.text('Try again'));
+      expect(find.text('Take a photo'), findsOneWidget);
+    });
   });
 
   testWidgets('review: a forgotten word comes back', (tester) async {

@@ -56,26 +56,58 @@ class StrokeCheck {
     this.character,
     List<List<Offset>> ink, {
     this.limits = const StrokeLimits(),
-  }) : _model = [
-         for (final median in character.medians)
-           _evenly([
-             for (final (x, y) in median) Offset(x / 1024, (900 - y) / 1024),
-           ]),
-       ],
+  }) : _onPaper = false,
+       _model = _modelOf(character),
        _ink = [for (final stroke in ink) _evenly(stroke)] {
     if (_model.isEmpty || _ink.isEmpty) return;
     _match();
+    _check();
+  }
+
+  /// The strokes that the AI server found in a photo: it knows already which is
+  /// which. A photo does not show their order and direction.
+  StrokeCheck.onPaper(
+    this.character,
+    List<List<Offset>?> strokes, {
+    List<List<Offset>> extra = const [],
+    this.limits = const StrokeLimits(),
+  }) : _onPaper = true,
+       _model = _modelOf(character),
+       _ink = [
+         for (final stroke in strokes.nonNulls) _evenly(stroke),
+         for (final line in extra) _evenly(line),
+       ] {
+    if (strokes.nonNulls.isEmpty || strokes.length != _model.length) return;
+    matches = [
+      for (final (j, stroke) in strokes.indexed)
+        if (stroke != null) j,
+      for (final _ in extra) null,
+    ];
+    _fit = _fitTo(matches);
+    _layOver();
+    _check();
+  }
+
+  void _check() {
     _countAndOrder();
     _parts();
     _strokes();
     _whole();
   }
 
+  static List<List<Offset>> _modelOf(CharacterInfo character) => [
+    for (final median in character.medians)
+      _evenly([
+        for (final (x, y) in median) Offset(x / 1024, (900 - y) / 1024),
+      ]),
+  ];
+
   static const _points = 16; // of every stroke, at equal distances
   static const _unlike = 0.4; // farther on average: not the same stroke
 
   final CharacterInfo character;
   final StrokeLimits limits;
+  final bool _onPaper;
   final List<List<Offset>> _model;
   final List<List<Offset>> _ink;
 
@@ -110,18 +142,25 @@ class StrokeCheck {
           _fit = fit;
         }
         if (pairs.nonNulls.isEmpty) break;
-        fit = _Fit.points(
-          [
-            for (final (i, j) in pairs.indexed)
-              if (j != null) ..._ink[i],
-          ],
-          [
-            for (final j in pairs)
-              if (j != null) ..._model[j],
-          ],
-        );
+        fit = _fitTo(pairs);
       }
     }
+    _layOver();
+  }
+
+  _Fit _fitTo(List<int?> pairs) => _Fit.points(
+    [
+      for (final (i, j) in pairs.indexed)
+        if (j != null) ..._ink[i],
+    ],
+    [
+      for (final j in pairs)
+        if (j != null) ..._model[j],
+    ],
+  );
+
+  /// Lays the ink over the model, by [matches].
+  void _layOver() {
     _fit = _fit.withoutOutliers(
       [
         for (final (i, j) in matches.indexed)
@@ -184,14 +223,15 @@ class StrokeCheck {
         if (!_written.containsKey(j)) j,
     };
     if (missing.isNotEmpty) {
+      final which = missing.length == 1
+          ? 'Stroke ${missing.single + 1} is missing'
+          : 'Strokes ${_list(missing)} are missing';
       tips.add(
         StrokeTip(
           TipKind.missing,
-          missing.length == 1
-              ? 'Stroke ${missing.single + 1} is missing. Lift the pen after '
-                    'every stroke.'
-              : 'Strokes ${_list(missing)} are missing. Lift the pen after '
-                    'every stroke.',
+          // On paper, two strokes in one line look the same as one too few.
+          '$which${_onPaper ? ' or joined with another one' : ''}. '
+          'Lift the pen after every stroke.',
           missing,
         ),
       );
@@ -200,7 +240,9 @@ class StrokeCheck {
       for (final (i, j) in matches.indexed)
         if (j == null) i,
     };
-    if (extra.isNotEmpty && _ink.length > _model.length) {
+    // On paper a stroke that is missing and one too many are the same one.
+    if (extra.isNotEmpty &&
+        (_onPaper ? missing.isEmpty : _ink.length > _model.length)) {
       tips.add(
         StrokeTip(
           TipKind.extra,
@@ -212,6 +254,7 @@ class StrokeCheck {
       );
     }
 
+    if (_onPaper) return;
     final order = matches.nonNulls.toList();
     for (var k = 1; k < order.length; k++) {
       final late = order.skip(k).reduce(min);

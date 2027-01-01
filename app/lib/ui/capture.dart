@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../models/word.dart';
 import '../services/api_client.dart';
 import '../state/app_state.dart';
+import 'photo_picker.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'word_page.dart';
@@ -37,26 +38,10 @@ Future<void> captureWord(BuildContext context) async {
       ),
     ),
   );
-  if (source == null) return;
-  final XFile? file;
-  try {
-    file = await ImagePicker().pickImage(
-      source: source,
-      maxWidth: 1600,
-      maxHeight: 1600,
-      imageQuality: 88,
-    );
-  } on Exception {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('The camera could not be opened.')),
-      );
-    }
-    return;
-  }
-  if (file == null) return;
-  final photo = await file.readAsBytes();
-  if (context.mounted) await openPage(context, ResultPage(photo: photo));
+  if (source == null || !context.mounted) return;
+  final photo = await pickPhoto(context, source);
+  if (photo == null || !context.mounted) return;
+  await openPage(context, ResultPage(photo: photo));
 }
 
 /// The photo with the word the model found; the learner confirms it,

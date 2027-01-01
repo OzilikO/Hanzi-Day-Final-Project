@@ -152,6 +152,8 @@ class FakeServers {
     },
   };
 
+  Map<String, dynamic>? handwriting; // null: an empty sheet of paper
+
   Future<http.Response> _answer(http.Request request) async {
     if (offline) throw http.ClientException('no network');
     requests.add(request);
@@ -202,6 +204,10 @@ class FakeServers {
         });
       case 'POST /api/recognize':
         return json({'model': 'fake', 'guesses': guesses});
+      case 'POST /api/handwriting':
+        return handwriting == null
+            ? json({'error': 'I can\'t see any writing.'}, 422)
+            : json(handwriting!);
       case 'GET /api/speak':
         return http.Response.bytes([82, 73, 70, 70], 200);
       case 'GET /api/translate':

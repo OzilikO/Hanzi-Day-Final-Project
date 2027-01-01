@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui';
+
 /// The pronunciation check of one recording (POST /api/pronunciation).
 class PronunciationResult {
   const PronunciationResult({
@@ -120,6 +124,41 @@ class Progress {
         for (final i in json['interests'] as List)
           (i['category'] as String, i['count'] as int),
       ],
+    );
+  }
+}
+
+/// A character written on paper (POST /api/handwriting). All points are in the
+/// writing square, from (0, 0) at the top left to (1, 1).
+class WritingPhoto {
+  const WritingPhoto({
+    required this.candidates,
+    required this.strokes,
+    required this.extra,
+    required this.picture,
+  });
+
+  final List<String> candidates; // what the model reads, best first
+
+  /// For every stroke of the character its line on the paper, null: missing.
+  /// Empty: the strokes can't be told apart, or are not known.
+  final List<List<Offset>?> strokes;
+  final List<List<Offset>> extra; // lines that belong to no stroke
+  final Uint8List picture; // the ink alone, as a PNG of the writing square
+
+  factory WritingPhoto.fromJson(Map<String, dynamic> json) {
+    List<Offset> line(Object? points) => [
+      for (final [x as num, y as num] in (points! as List).cast<List>())
+        Offset(x.toDouble(), y.toDouble()),
+    ];
+    return WritingPhoto(
+      candidates: (json['candidates'] as List).cast(),
+      strokes: [
+        for (final stroke in json['strokes'] as List)
+          stroke == null ? null : line(stroke),
+      ],
+      extra: [for (final stroke in json['extra'] as List) line(stroke)],
+      picture: base64Decode(json['picture'] as String),
     );
   }
 }

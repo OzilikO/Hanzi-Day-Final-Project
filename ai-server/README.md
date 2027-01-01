@@ -1,14 +1,16 @@
 # HanziDay AI server
 
 The AI server of **HanziDay**, an app that teaches Chinese from your daily life.
-It does three things:
+It does four things:
 
 1. **Object recognition**: the phone sends a photo, and the server answers
    with the Chinese words for the objects in it.
 2. **Pronunciation check**: the phone sends a recording of a word, and the
    server answers with a score and feedback for every character, including
    what is wrong with the tone ("It sounded like tone 1. Drop your voice low.").
-3. **Tutor**: an AI agent plans the next lesson and answers questions.
+3. **Handwriting**: the phone sends a photo of a character on paper, and the
+   server answers with what it reads and where every stroke is.
+4. **Tutor**: an AI agent plans the next lesson and answers questions.
 
 It is a Flask server that runs on my own computer. The phone reaches it over the
 local network (`http://192.168.x.x:5000`), like Backend server 1 of Mini Project 4.
@@ -27,6 +29,7 @@ local network (`http://192.168.x.x:5000`), like Backend server 1 of Mini Project
 | `POST` | `/api/tutor/plan` | The learner's words and progress → the next lesson |
 | `POST` | `/api/tutor/chat` | The same plus the conversation → an answer |
 | `POST` | `/api/pronunciation` | Recording in the multipart field `audio` + the word in `word` → score and feedback |
+| `POST` | `/api/handwriting` | Photo in `image` + the character in `han` → what the model reads, and the place of every stroke |
 | `GET` | `/api/speak?word=苹果` | A native voice saying the word (WAV), for the "listen" button; `&tones=21` says it with those tones (a deliberate mistake) |
 | `GET` | `/api/word?word=老师` | Pinyin and the tones to say (after tone sandhi) |
 | | … with the field `lips` | Also tips for the lips, see below |
@@ -252,6 +255,25 @@ Under the word it shows the pinyin and the tones to say.
    `recognition/coco_words.json` (80 objects), keeps the best detection of each
    word and returns the best three.
 
+## How photos of handwriting work
+
+```bash
+python download_models.py handwriting   # 85 MB, needs requirements-huggingface.txt
+```
+
+1. `writing/ink.py` takes the shadows off the paper, keeps the dark ink, and removes
+   ruled lines, the table beside the paper and dirt (OpenCV).
+2. `writing/reader.py` reads the character with PP-OCRv5 server, a ready-made text
+   recognition model from Hugging Face. With several characters in the photo, it looks
+   for the one that is practised.
+3. `writing/strokes.py` lays the model strokes of the character over the ink. That tells
+   which ink is which stroke, and what is missing.
+4. The app compares these strokes with the model, as for writing on the screen. Order
+   and direction can't be seen in a photo.
+
+The photo is not stored. Measured in
+[`docs/report-notes.md`](../docs/report-notes.md), section 11.
+
 ## Models: MediaPipe and Hugging Face
 
 All models are ready-made and know the same 80 COCO objects, so they can be
@@ -431,5 +453,10 @@ recognition/
   images.py                 photo loading
   vocabulary.py             label -> Chinese word, best guesses
   coco_words.json           80 objects: characters, pinyin, English
+writing/
+  ink.py                    photo -> clean ink
+  reader.py                 reads the character (PP-OCRv5)
+  strokes.py                finds the strokes of the character in the ink
+  photo.py                  puts the three together for the app
 tests/                      pytest tests, a test photo and test recordings
 ```

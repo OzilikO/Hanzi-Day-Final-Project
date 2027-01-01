@@ -358,3 +358,50 @@ answer in `docs/tutor-answers.md`.
 - Limits of this test: one careful writer, and mistakes made by a program. A learner's
   finger is less tidy, so there can be more tips than needed. Only the three most
   important ones are shown. The wider limits for writing in the air are a guess.
+
+## 11. Photos of writing on paper (2027-01-01)
+
+- On the screen the app knows the strokes, one after the other, with times. ML Kit reads
+  that movement. A photo has only ink: no order, no direction, no borders between strokes.
+  So it needs another kind of model (image → text) and a way to find the strokes.
+- Reading: four ready-made models on 1,257 photos of single characters (our 127
+  characters, ten writers, pen on paper: the test part of CASIA-HWDB1.1, for research
+  only, not in this repository). No training.
+
+| Model (PaddleOCR, Hugging Face, Apache 2.0) | Parameters | First guess right | In the first 5 |
+|---|---|---|---|
+| **PP-OCRv5 server** | 21 M | **95.1%** | **99.1%** |
+| PP-OCRv6 small | 5 M | 87.3% | 95.8% |
+| PP-OCRv6 medium | 19 M | 87.0% | 96.3% |
+| PP-OCRv5 mobile | 8 M | 81.1% | 93.2% |
+
+- The newest model is not the best one here: v6 is better in PaddlePaddle's own test
+  with whole lines, v5 server with single characters.
+- White around the character matters: 10 to 20% is best, none or 35% costs 2 points.
+- Imitated phone photos (shadow, ruled or squared paper, a table beside it, slightly
+  turned, JPEG; 25 each): 96 to 100% right; a word of two characters, one of them
+  searched: 88%.
+- Finding the strokes: the model strokes are pulled towards the thinned ink (the idea of
+  Coherent Point Drift), all together, then one by one, then bent a little. To find a
+  missing stroke, every stroke is left out once: does the rest explain the ink better?
+
+| Drawn from 240 characters with known strokes | |
+|---|---|
+| strokes at the right place (on average 1.3% of the size away) | 99% |
+| a missing stroke is named correctly | 89% |
+| a complete character is blamed for a missing stroke | 0.8% |
+| a stroke too many is noticed | 29% |
+
+| Photo → tips in the app | |
+|---|---|
+| good writing gets no tip | 96% |
+| a part 0.6 / 1.6 times as big | 81% / 91% |
+| parts too far apart | 94% |
+| a stroke moved by 15% / 25% | 81% / 92% |
+| a stroke half / 1.8 times as long | 83% / 35% |
+
+- On the real handwriting of CASIA 28% of the characters get a tip about a missing
+  stroke: adults write fast and join strokes. The tip therefore says "missing or joined
+  with another one".
+- Limits: some of the characters were also used to choose the numbers of the method; no
+  photo of a real learner was measured yet.

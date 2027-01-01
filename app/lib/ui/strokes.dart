@@ -63,6 +63,7 @@ class StrokePainter extends CustomPainter {
     this.ink = const [],
     this.tips = const [],
     this.matches = const [],
+    this.onPaper = false,
     super.repaint,
     this.animation,
   });
@@ -87,9 +88,12 @@ class StrokePainter extends CustomPainter {
   /// The number of every written stroke in the character, shown where it starts.
   final List<int?> matches;
 
+  /// The ink is in a photo below: draw only what the check found.
+  final bool onPaper;
+
   @override
   void paint(Canvas canvas, Size size) {
-    _guideLines(canvas, size);
+    if (!onPaper) _guideLines(canvas, size);
     final shapes = this.shapes;
     if (shapes != null) {
       canvas
@@ -101,7 +105,7 @@ class StrokePainter extends CustomPainter {
           canvas.drawPath(outline, gray);
         }
       }
-      if (highlight case final next? when guide && next < shapes.count) {
+      if (highlight case final next? when next < shapes.count) {
         canvas.drawPath(
           shapes.outlines[next],
           Paint()..color = const Color(0xFFF0B5A8),
@@ -158,7 +162,7 @@ class StrokePainter extends CustomPainter {
     final pen = Paint()
       ..color = HanziColors.ink
       ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * 0.035
+      ..strokeWidth = size.width * (onPaper ? 0.018 : 0.035)
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     final wrong = <int?>{
@@ -170,6 +174,7 @@ class StrokePainter extends CustomPainter {
     for (final (i, stroke) in ink.indexed) {
       if (i < matches.length) {
         final red = matches[i] == null ? extra : wrong.contains(matches[i]);
+        if (onPaper && !red) continue;
         pen.color = red ? HanziColors.seal : HanziColors.ink;
       }
       final points = [

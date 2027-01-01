@@ -2,6 +2,7 @@
 
 python download_models.py                     -> the MediaPipe models (48 MB)
 python download_models.py speech              -> the speech models (6.5 GB)
+python download_models.py handwriting         -> reads handwriting (85 MB)
 python download_models.py detr_resnet50 ...   -> only these
 python download_models.py all                 -> everything
 """
@@ -12,9 +13,10 @@ from pathlib import Path
 
 from pronunciation.speech_models import SPEECH_MODELS
 from recognition.models import MEDIAPIPE, MODELS
+from writing.reader import ReaderInfo
 
 SPEECH = {model.name: model for model in SPEECH_MODELS}
-ALL = MODELS | SPEECH
+ALL = MODELS | SPEECH | {ReaderInfo.name: ReaderInfo()}
 
 
 def download(url: str, path: Path) -> None:
