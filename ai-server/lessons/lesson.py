@@ -97,4 +97,5 @@ class LessonBook:
             "origin": data.get("origin", ""),
             "strokes": data.get("strokes", []),
             "medians": data.get("medians", []),
+            "groups": data.get("groups", []),
         }

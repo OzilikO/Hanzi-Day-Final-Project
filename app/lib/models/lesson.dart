@@ -48,6 +48,7 @@ class CharacterInfo {
     this.origin = '',
     this.strokes = const [],
     this.medians = const [],
+    this.groups = const [],
   });
 
   final String han;
@@ -61,6 +62,9 @@ class CharacterInfo {
 
   /// The line through the middle of each stroke: where the pen moves.
   final List<List<(double, double)>> medians;
+
+  /// The two or three big parts. Empty: one piece, or the parts are not known.
+  final List<StrokeGroup> groups;
 
   factory CharacterInfo.fromJson(Map<String, dynamic> json) => CharacterInfo(
     han: json['han'] as String,
@@ -76,5 +80,28 @@ class CharacterInfo {
             ((p[0] as num).toDouble(), (p[1] as num).toDouble()),
         ],
     ],
+    groups: [
+      for (final g in json['groups'] as List? ?? const [])
+        StrokeGroup(
+          han: (g as Map)['han'] as String,
+          place: g['place'] as String,
+          strokes: List<int>.from(g['strokes'] as List),
+        ),
+    ],
   );
+}
+
+/// A part of a character, like 木 on the left of 杯.
+class StrokeGroup {
+  const StrokeGroup({
+    required this.han,
+    required this.place,
+    required this.strokes,
+  });
+
+  final String han; // empty: a part that is no character itself
+  final String place; // left, right, top, middle, bottom, outer, inner
+  final List<int> strokes;
+
+  String get name => han.isEmpty ? 'the $place part' : '$han ($place)';
 }

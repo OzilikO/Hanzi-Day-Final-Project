@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/lesson.dart';
 import '../services/handwriting.dart';
+import '../services/stroke_check.dart';
 import 'theme.dart';
 
 /// The character data uses a 1024 x 1024 box in which y goes up from the
@@ -60,6 +61,8 @@ class StrokePainter extends CustomPainter {
     this.guide = true,
     this.highlight,
     this.ink = const [],
+    this.tips = const [],
+    this.matches = const [],
     super.repaint,
     this.animation,
   });
@@ -77,6 +80,12 @@ class StrokePainter extends CustomPainter {
 
   /// What the learner wrote, in units of the square's size.
   final List<List<InkPoint>> ink;
+
+  /// What the stroke check found: these strokes are red, missing ones light red.
+  final List<StrokeTip> tips;
+
+  /// The number of every written stroke in the character, shown where it starts.
+  final List<int?> matches;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -103,6 +112,15 @@ class StrokePainter extends CustomPainter {
           26,
           Paint()..color = HanziColors.seal,
         );
+      }
+      for (final tip in tips) {
+        if (tip.kind != TipKind.missing) continue;
+        for (final j in tip.strokes) {
+          canvas.drawPath(
+            shapes.outlines[j],
+            Paint()..color = const Color(0xFFF0B5A8),
+          );
+        }
       }
       final written = (animation?.value ?? 0) * shapes.count;
       for (var i = 0; i < shapes.count && written > i; i++) {
@@ -143,7 +161,17 @@ class StrokePainter extends CustomPainter {
       ..strokeWidth = size.width * 0.035
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    for (final stroke in ink) {
+    final wrong = <int?>{
+      for (final tip in tips)
+        if (tip.kind != TipKind.whole && tip.kind != TipKind.extra)
+          ...tip.strokes,
+    };
+    final extra = tips.any((tip) => tip.kind == TipKind.extra);
+    for (final (i, stroke) in ink.indexed) {
+      if (i < matches.length) {
+        final red = matches[i] == null ? extra : wrong.contains(matches[i]);
+        pen.color = red ? HanziColors.seal : HanziColors.ink;
+      }
       final points = [
         for (final p in stroke) Offset(p.x * size.width, p.y * size.height),
       ];
@@ -152,6 +180,34 @@ class StrokePainter extends CustomPainter {
       } else {
         canvas.drawPath(Path()..addPolygon(points, false), pen);
       }
+    }
+    _numbers(canvas, size);
+  }
+
+  void _numbers(Canvas canvas, Size size) {
+    for (final (i, j) in matches.indexed) {
+      if (j == null || i >= ink.length) continue;
+      final text = TextPainter(
+        text: TextSpan(
+          text: '${j + 1}',
+          style: TextStyle(
+            color: HanziColors.card,
+            fontSize: size.width * 0.038,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final start = ink[i].first;
+      final at = Offset(start.x * size.width, start.y * size.height);
+      canvas.drawCircle(
+        at,
+        size.width * 0.028,
+        Paint()..color = HanziColors.jade,
+      );
+      text
+        ..paint(canvas, at - text.size.center(Offset.zero))
+        ..dispose();
     }
   }
 

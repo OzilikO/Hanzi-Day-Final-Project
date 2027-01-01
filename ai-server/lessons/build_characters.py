@@ -23,6 +23,43 @@ def read(path: Path, wanted: set[str]) -> dict[str, dict]:
     return found
 
 
+# The signs that say how a character is put together, and where the parts are.
+PLACES = {
+    "⿰": ("left", "right"),
+    "⿱": ("top", "bottom"),
+    "⿲": ("left", "middle", "right"),
+    "⿳": ("top", "middle", "bottom"),
+    **dict.fromkeys("⿴⿵⿶⿷⿸⿹⿺", ("outer", "inner")),
+    "⿻": ("", ""),  # the parts lie on each other
+}
+
+
+def read_parts(signs: list[str]) -> str:
+    """Takes one part from the front: its character, "" when it has none. The
+    parts inside it are not needed."""
+    sign = signs.pop(0)
+    if sign not in PLACES:
+        return "" if sign == "？" else sign
+    for _ in PLACES[sign]:
+        read_parts(signs)
+    return ""
+
+
+def groups(entry: dict) -> list[dict]:
+    """The two or three big parts of a character and the numbers of their strokes.
+    Empty when it is one piece or the data does not know which stroke is where."""
+    sign, *rest = entry["decomposition"]
+    places = PLACES.get(sign, ("",))
+    if not all(places):
+        return []
+    parts = [{"han": read_parts(rest), "place": p, "strokes": []} for p in places]
+    for stroke, path in enumerate(entry["matches"]):
+        if not path:
+            return []
+        parts[path[0]]["strokes"].append(stroke)
+    return parts if all(part["strokes"] for part in parts) else []
+
+
 def main(folder: Path) -> None:
     wanted = {char for word in load_examples() for char in word}
     dictionary = read(folder / "dictionary.txt", wanted)
@@ -37,6 +74,7 @@ def main(folder: Path) -> None:
             "origin": dictionary[char].get("etymology", {}).get("hint", ""),
             "strokes": graphics[char]["strokes"],
             "medians": graphics[char]["medians"],
+            "groups": groups(dictionary[char]),
         }
         for char in sorted(wanted)
     }

@@ -310,3 +310,51 @@ answer in `docs/tutor-answers.md`.
   "WIKITONGUES- Tao speaking Yunnan Mandarin with Thai and Taiwanese accent"
   (Wikitongues, Teddy Nee) and "WIKITONGUES- Ying speaking Henan Chinese"
   (Wikitongues, Ying Li). Both speak with a regional accent.
+
+## 10. Feedback on written characters (2027-01-01)
+
+- Before: ML Kit only said whether a character can be read. Now the app also says what
+  to do better: order, direction, missing or extra strokes, a stroke that is too long,
+  too short, at the wrong place or slanted, a part (radical) that is too big or small,
+  parts that are too far apart or too close, and the whole character.
+- No new model and no training: geometry against the model strokes of Make Me a Hanzi,
+  which also knows which stroke belongs to which part (96 of our 127 characters have
+  two or three clear parts). It runs on the phone (`app/lib/services/stroke_check.dart`).
+- Method: every stroke gets 16 points at equal distances; the Hungarian method finds
+  which written stroke is which model stroke, from place and shape and not from the
+  order; the ink is laid over the model (place, width, height), where strokes that do
+  not fit count less. So a small character beside the middle is no mistake.
+- Stroke order needs no times: the strokes are saved in the order they were written.
+- Test data: 6,763 characters written by hand, stroke by stroke (Tomoe/Tegaki
+  handwriting, LGPL, from Debian's source package tegaki-zinnia-simplified-chinese
+  0.3; not in this repository). 6,650 have the same number of strokes as the model.
+
+| Good writing, blamed for | Characters |
+|---|---|
+| a stroke (length, place, slant) | 153 of 6,650 (2%) |
+| a part (size, distance) | 19 (0.3%) |
+| the direction of a stroke | 48 (0.7%) |
+| the order | 2,024 (30%) |
+
+- The order is a real difference, not an error of the check as far as we looked: in the
+  28 of our 127 characters with such a tip the person wrote, for example, the middle of
+  火 before its two dots, and 辶 of 迪 first.
+
+| Mistake put into the same characters by a program | Found and named correctly |
+|---|---|
+| two neighbouring strokes swapped | 4,082/4,082 (100%) |
+| a stroke missing | 6,608/6,610 (100%) |
+| a stroke the other way | 3,477/3,483 (100%) |
+| a stroke half as long / twice as long | 95% / 76% |
+| a stroke moved by 15% / 25% of the square | 77% / 81% |
+| parts moved apart or together by 15% or 25% | 99 to 100% |
+| a part 0.6 or 1.6 times as big | 100% |
+
+- Lesson learned: at first a wide gap was called "the right part is too narrow",
+  because the whole character was stretched over the model. Found 22 to 56% of the time.
+  Now every part is laid over its own model and the parts are compared with each other.
+- A single wrong stroke in a small part is harder: part and stroke can't always be told
+  apart, and the tip then names the part.
+- Limits of this test: one careful writer, and mistakes made by a program. A learner's
+  finger is less tidy, so there can be more tips than needed. Only the three most
+  important ones are shown. The wider limits for writing in the air are a guess.

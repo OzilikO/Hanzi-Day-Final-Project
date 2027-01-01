@@ -14,7 +14,9 @@ so that needs internet once:
   a second per photo on a Galaxy S23 FE. The model does not need the photo to leave
   the phone; a photo is sent only when the word is saved, or to the AI server when
   the model does not work. Measured in [`phone-benchmark/`](../phone-benchmark).
-- **Handwriting**: Google ML Kit digital ink.
+- **Handwriting**: Google ML Kit digital ink reads the character. `stroke_check.dart`
+  compares the strokes with the model: order, direction, size and distance of strokes
+  and parts.
 - **Hands**: MediaPipe's gesture recognizer (8 MB) on the front camera, for
   writing in the air. The pictures are not stored or sent.
 - **Lips**: MediaPipe's face model (4 MB) on the front camera, for *Say it*.

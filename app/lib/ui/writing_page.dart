@@ -8,45 +8,58 @@ import 'package:provider/provider.dart';
 import '../models/lesson.dart';
 import '../models/word.dart';
 import '../services/handwriting.dart';
+import '../services/stroke_check.dart';
 import '../state/app_state.dart';
 import 'air_square.dart';
 import 'strokes.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// How well the handwriting model could read a character.
+/// How well a character is written: whether the handwriting model can read it,
+/// and what the comparison with the model strokes found.
 class WritingResult {
   WritingResult({
     required this.character,
     required List<String> candidates,
     required this.written,
+    required this.check,
   }) : rank = candidates.indexOf(character.han);
 
   final CharacterInfo character;
   final int written; // number of strokes
   final int rank; // 0: the model's first guess, -1: not among its guesses
 
-  int get score => switch (rank) {
+  final StrokeCheck check;
+
+  /// More than three things at once are too many to learn from.
+  List<StrokeTip> get tips => check.tips.take(3).toList();
+
+  int get _readable => switch (rank) {
     0 => 100,
     > 0 && < 5 => 70,
     _ => 0,
   };
 
-  String get status => switch (score) {
-    100 => 'good',
-    70 => 'warn',
-    _ => 'fail',
+  int get score => max(0, _readable - 10 * tips.length);
+
+  String get status => switch (_readable) {
+    0 => 'fail',
+    100 when tips.isEmpty => 'good',
+    _ => 'warn',
   };
 
   String get feedback {
     final expected = character.strokes.length;
-    final reading = switch (score) {
-      100 => 'The model reads it as ${character.han}.',
-      70 => 'Almost: it also looks like another character.',
-      _ => 'The model does not read ${character.han}. Follow the hint.',
-    };
-    if (expected == 0 || expected == written) return reading;
-    return '$reading You wrote $written strokes, it has $expected.';
+    return [
+      switch (_readable) {
+        100 => 'The model reads it as ${character.han}.',
+        70 => 'Almost: it also looks like another character.',
+        _ => 'The model does not read ${character.han}. Follow the hint.',
+      },
+      if (expected != 0 && expected != written)
+        'You wrote $written strokes, it has $expected.',
+      for (final tip in tips) '• ${tip.text}',
+    ].join('\n');
   }
 
   Map<String, dynamic> toJson() => {
@@ -54,6 +67,7 @@ class WritingResult {
     'status': status,
     'strokes': written,
     'expected_strokes': character.strokes.length,
+    'tips': [for (final tip in tips) tip.text],
   };
 }
 
@@ -107,6 +121,14 @@ class _WritingPageState extends State<WritingPage> {
             character: _character,
             candidates: candidates,
             written: _ink.length,
+            check: StrokeCheck(
+              _character,
+              [
+                for (final stroke in _ink)
+                  [for (final p in stroke) Offset(p.x, p.y)],
+              ],
+              limits: _inTheAir ? StrokeLimits.inTheAir : const StrokeLimits(),
+            ),
           ),
         ),
       );
@@ -304,11 +326,14 @@ class _WritingPageState extends State<WritingPage> {
   }
 
   /// The hint shows the character in gray and the next stroke in red.
+  /// After the check, the strokes of the tips are red.
   StrokePainter _paper(StrokeShapes shapes) => StrokePainter(
     shapes: shapes,
     guide: _hint || _checked,
     highlight: _hint && !_checked ? _ink.length : null,
     ink: _ink,
+    tips: _checked ? _results[_index].tips : const [],
+    matches: _checked ? _results[_index].check.matches : const [],
   );
 
   Widget _square(StrokeShapes shapes) => AspectRatio(

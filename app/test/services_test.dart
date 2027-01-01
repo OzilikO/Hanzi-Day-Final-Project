@@ -7,6 +7,7 @@ import 'package:hanziday/models/word.dart';
 import 'package:hanziday/services/api_client.dart';
 import 'package:hanziday/services/device_store.dart';
 import 'package:hanziday/state/app_state.dart';
+import 'package:hanziday/services/stroke_check.dart';
 import 'package:hanziday/ui/strokes.dart';
 import 'package:hanziday/ui/writing_page.dart';
 
@@ -135,6 +136,7 @@ void main() {
     test('the score follows the rank of the character', () {
       WritingResult result(List<String> candidates, {int written = 2}) =>
           WritingResult(
+            check: StrokeCheck(character, const []),
             character: character,
             candidates: candidates,
             written: written,
@@ -148,6 +150,22 @@ void main() {
         result(['杯'], written: 3).feedback,
         contains('You wrote 3 strokes, it has 2.'),
       );
+    });
+
+    test('tips lower the score of a character that can be read', () {
+      const down = [Offset(0.5, 0.1), Offset(0.5, 0.78)];
+      const across = [Offset(0.1, 0.42), Offset(0.88, 0.42)];
+      WritingResult result(List<List<Offset>> ink) => WritingResult(
+        check: StrokeCheck(character, ink),
+        character: character,
+        candidates: ['杯'],
+        written: 2,
+      );
+      expect(result([across, down]).status, 'good');
+      final swapped = result([down, across]);
+      expect((swapped.score, swapped.status), (90, 'warn'));
+      expect(swapped.feedback, contains('• Order: write stroke 1 before'));
+      expect(swapped.toJson()['tips'], hasLength(1));
     });
   });
 }

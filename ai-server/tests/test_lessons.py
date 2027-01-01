@@ -5,6 +5,7 @@ import json
 import pytest
 from test_pronunciation import FakeAssessor, make_client
 
+from lessons.build_characters import groups
 from lessons.lesson import LessonBook, sentence_pinyin
 from pronunciation.syllables import syllables_for
 from recognition.vocabulary import VOCABULARY_FILE
@@ -45,6 +46,25 @@ def test_lesson_of_cup(book):
     assert lesson["measure"]["han"] == "一个杯子"
     cup = lesson["characters"][0]
     assert (cup["pinyin"], cup["radical"], len(cup["strokes"])) == ("bēi", "木", 8)
+    assert cup["groups"] == [
+        {"han": "木", "place": "left", "strokes": [0, 1, 2, 3]},
+        {"han": "不", "place": "right", "strokes": [4, 5, 6, 7]},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("signs", "matches", "expected"),
+    [
+        ("⿱⿰木木火", [[0, 0], [0, 1], [1]], [("", [0, 1]), ("火", [2])]),
+        ("⿴囗玉", [[0], [1], [0]], [("囗", [0, 2]), ("玉", [1])]),
+        ("⿰？木", [None, [1]], []),  # a stroke of an unknown part
+        ("⿻人一", [[0], [1]], []),  # the parts cross
+        ("？", [None], []),
+    ],
+)
+def test_groups_of_strokes(signs, matches, expected):
+    found = groups({"decomposition": signs, "matches": matches})
+    assert [(part["han"], part["strokes"]) for part in found] == expected
 
 
 def test_sentence_pinyin():

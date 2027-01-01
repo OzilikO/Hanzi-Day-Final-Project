@@ -11,7 +11,7 @@ Ozan İnan, Izmir Institute of Technology.
 
 | Folder | What it is | Status |
 |---|---|---|
-| [`app/`](app) | Flutter app: photograph (RT-DETRv2 on the phone finds the word), learn, say, write, review | working; so far only the photo model was tested on a real phone |
+| [`app/`](app) | Flutter app: photograph (RT-DETRv2 on the phone finds the word), learn, say, write, review | working; tested on a Galaxy S23 FE |
 | [`ai-server/`](ai-server) | Flask AI server on my computer: photo → Chinese words (MediaPipe or Hugging Face), lesson for each word, pronunciation and tone feedback (three speech models + Azure AI Speech), AI tutor | working |
 | [`cloud-server/`](cloud-server) | Django server in Docker: accounts and profiles, saved words with photos, review schedule, progress | working, not yet deployed |
 
