@@ -30,12 +30,11 @@ Float64List points({double scale = 1}) {
   return Float64List.fromList(all);
 }
 
-Lips lips(int taken, {double width = 0.5, double pucker = 0}) => Lips(
+Lips lips(int taken, {double pucker = 0}) => Lips(
   taken: taken,
   outer: const [Offset(-0.2, 0), Offset(0, 0.1), Offset(0.2, 0)],
   inner: const [Offset(-0.1, 0), Offset(0, 0.05), Offset(0.1, 0)],
   pucker: pucker,
-  width: width,
   gap: 0.1,
 );
 
@@ -50,7 +49,6 @@ void main() {
       })!;
       expect(seen.taken, 1000);
       expect(seen.pucker, 0.3);
-      expect(seen.width, closeTo(0.5, 1e-9));
       expect(seen.gap, closeTo(0.1, 1e-9));
       // Like in a mirror: what is left in the picture is drawn on the right.
       expect(seen.outer.first.dx, closeTo(0.25, 1e-9));
@@ -58,17 +56,16 @@ void main() {
     expect(MediaPipeLips.parse({'t': 5, 'taken': 1000}), isNull);
   });
 
-  test('the track has the recording and the resting mouth before it', () {
+  test('the track has only the recording', () {
     final track = LipTrack();
     expect(track.toJson(0, 1000), isNull);
     for (var t = 0; t < 4000; t += 100) {
-      track.add(lips(t, width: t < 3000 ? 0.6 : 0.5));
+      track.add(lips(t, pucker: t < 3000 ? 0 : 0.5));
     }
     final sent = jsonDecode(track.toJson(3000, 3500)!) as Map;
-    expect(sent['resting_width'], 0.6);
     final pictures = sent['pictures'] as List;
     expect(pictures, hasLength(6));
-    expect(pictures[1], [0.1, 0, 0.5, 0.1]);
+    expect(pictures[1], [0.1, 0.5, 0.1]);
     expect(track.at(3000, 0.22)!.taken, 3200);
 
     track.add(lips(20000)); // old ones are forgotten
@@ -107,7 +104,7 @@ void main() {
     );
     final sent = app.servers.last('/api/pronunciation').body;
     expect(sent, contains('name="lips"'));
-    expect(sent, contains('resting_width'));
+    expect(sent, contains('pictures'));
     // The mirror and the picture next to the tip.
     final drawn = find.byWidgetPredicate(
       (w) => w is CustomPaint && w.painter is LipPainter,

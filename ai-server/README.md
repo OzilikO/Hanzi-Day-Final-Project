@@ -175,11 +175,11 @@ off. The tests never call Azure: they use saved Azure answers.
 The field `lips` has what the phone's face model saw, no pictures:
 
 ```json
-{"resting_width": 0.58, "pictures": [[0.033, 0.01, 0.57, 0.02], "..."]}
+{"pictures": [[0.033, 0.01, 0.02], "..."]}
 ```
 
-Every row is one camera picture: seconds from the start of the recording, pucker (0-1),
-width of the mouth and gap between the lips (both divided by the distance of the eyes).
+Every row is one camera picture: seconds from the start of the recording, pucker (0-1)
+and the gap between the lips (divided by the distance of the eyes).
 Every syllable of the answer then has `lips`, a list with `shape` (`round` or `closed`),
 `ok` (`null`: not in the picture), `at` (seconds) and a `tip`. The score stays the same.
 

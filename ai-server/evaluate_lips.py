@@ -28,7 +28,7 @@ from pronunciation.phonetics import INITIALS, Sounds
 from pronunciation.speech_models import PHONETIC, SAMPLE_RATE, SpeechModel
 
 FACE_MODEL = Path(__file__).parent / "models" / "face_landmarker.task"
-EYES, CORNERS, GAP = (33, 263), (61, 291), (13, 14)  # points of the face model
+EYES, GAP = (33, 263), (13, 14)  # points of the face model
 WINDOW, MARGIN = 16, 2  # seconds that the speech model hears at once
 
 
@@ -114,18 +114,13 @@ def watch_lips(path: Path, late: float) -> LipTrack:
                 a, b = (np.array([points[i].x, points[i].y, points[i].z]) for i in pair)
                 return np.linalg.norm((a - b) * size)
 
-            eyes = distance(EYES)
             pucker = next(
                 shape.score
                 for shape in face.face_blendshapes[0]
                 if shape.category_name == "mouthPucker"
             )
-            rows.append(
-                (time / 1000 + late, pucker, distance(CORNERS) / eyes)
-                + (distance(GAP) / eyes,)
-            )
-    time, pucker, width, gap = np.array(rows).T
-    return LipTrack(time, pucker, width / np.median(width), gap)
+            rows.append((time / 1000 + late, pucker, distance(GAP) / distance(EYES)))
+    return LipTrack(*np.array(rows).T)
 
 
 def share(answers: list[bool]) -> str:

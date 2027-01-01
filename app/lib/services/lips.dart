@@ -13,7 +13,6 @@ class Lips {
     required this.outer,
     required this.inner,
     required this.pucker,
-    required this.width,
     required this.gap,
   });
 
@@ -26,9 +25,9 @@ class Lips {
   /// How far the lips are pushed forward, 0 to 1, as MediaPipe sees it.
   final double pucker;
 
-  /// The width of the mouth and the gap between the lips, compared with the
-  /// distance between the eyes: the same near and far from the phone.
-  final double width, gap;
+  /// The gap between the lips, compared with the distance between the eyes: the
+  /// same near and far from the phone.
+  final double gap;
 
   // Where LipFinder.kt puts the points.
   static const _edge = 20;
@@ -54,7 +53,6 @@ class Lips {
       outer: [for (var i = 0; i < _edge; i++) mirrored(i)],
       inner: [for (var i = _edge; i < 2 * _edge; i++) mirrored(i)],
       pucker: pucker,
-      width: distance(_corners) / eyes,
       gap: distance(_lips) / eyes,
     );
   }
@@ -101,7 +99,6 @@ class MediaPipeLips implements LipCamera {
 /// Remembers the lips of the last seconds, for the AI server.
 class LipTrack {
   static const _memory = 12000; // ms: longer than the longest recording
-  static const _resting = 2000; // ms before the recording
 
   final _lips = <Lips>[];
 
@@ -113,23 +110,13 @@ class LipTrack {
 
   /// The field "lips" of POST /api/pronunciation, for a recording from [start]
   /// to [end] (milliseconds). Null: the camera saw no lips.
-  ///
-  /// The mouth before the recording shows how wide it is at rest, because that
-  /// is different for everybody.
   String? toJson(int start, int end) {
-    final spoken = _between(start, end);
-    if (spoken.isEmpty) return null;
-    final before = _between(start - _resting, start);
-    final widths = [
-      for (final lips in before.length < 5 ? spoken : before) lips.width,
-    ]..sort();
-    return jsonEncode({
-      'resting_width': widths[widths.length ~/ 2],
-      'pictures': [
-        for (final lips in spoken)
-          [(lips.taken - start) / 1000, lips.pucker, lips.width, lips.gap],
-      ],
-    });
+    final pictures = [
+      for (final lips in _lips)
+        if (lips.taken >= start && lips.taken <= end)
+          [(lips.taken - start) / 1000, lips.pucker, lips.gap],
+    ];
+    return pictures.isEmpty ? null : jsonEncode({'pictures': pictures});
   }
 
   /// The lips [seconds] after [start], to show them.
@@ -144,9 +131,4 @@ class LipTrack {
     }
     return best;
   }
-
-  List<Lips> _between(int start, int end) => [
-    for (final lips in _lips)
-      if (lips.taken >= start && lips.taken <= end) lips,
-  ];
 }

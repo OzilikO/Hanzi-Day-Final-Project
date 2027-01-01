@@ -26,18 +26,14 @@ def track(**changes) -> LipTrack:
     """Two seconds of a resting mouth, a little open. changes: round=(from, to)
     or closed=(from, to), in seconds."""
     time = np.arange(0, 2, 0.033)
-    pucker, width, gap = (
-        np.zeros_like(time),
-        np.ones_like(time),
-        np.full(len(time), 0.1),
-    )
+    pucker, gap = np.zeros_like(time), np.full(len(time), 0.1)
     for shape, (start, end) in changes.items():
         inside = (time >= start) & (time <= end)
         if shape == "round":
-            pucker[inside], width[inside] = 0.4, 0.9
+            pucker[inside] = 0.4
         else:
             gap[inside] = 0.01
-    return LipTrack(time, pucker, width, gap)
+    return LipTrack(time, pucker, gap)
 
 
 def checked(word: str, lips_: LipTrack, times=TIMES) -> list[list[dict]]:
@@ -90,11 +86,12 @@ def test_round_lips_of_the_next_syllable_do_not_count():
     assert [first[0]["ok"], second[0]["ok"]] == [False, True]
 
 
-def test_a_narrow_mouth_is_round_enough():
-    # Not every speaker pushes the lips forward in a way that the model sees.
+@pytest.mark.parametrize(("pucker", "ok"), [(0.07, False), (0.24, True)])
+def test_the_limit_for_round_lips(pucker, ok):
+    # A learner's recording: wrong lips reached 0.07, the weakest right ones 0.24.
     time = np.arange(0, 2, 0.033)
-    narrow = LipTrack(time, 0 * time, 0 * time + 0.94, 0 * time + 0.1)
-    assert checked("书", narrow)[0][0]["ok"] is True
+    lips_ = LipTrack(time, 0 * time + pucker, 0 * time + 0.1)
+    assert checked("书", lips_)[0][0]["ok"] is ok
 
 
 def test_lips_outside_the_picture():
@@ -114,10 +111,9 @@ def test_a_syllable_that_was_not_heard():
         "x",
         "[]",
         "{}",
-        '{"resting_width": 0, "pictures": []}',
-        '{"resting_width": 1, "pictures": [[1, 2, 3]]}',
-        '{"resting_width": 1, "pictures": [[1, 2, 3, NaN]]}',
-        '{"resting_width": 1, "pictures": 5}',
+        '{"pictures": [[1, 2]]}',
+        '{"pictures": [[1, 2, NaN]]}',
+        '{"pictures": 5}',
     ],
 )
 def test_bad_lips(text):
@@ -134,8 +130,8 @@ def test_every_graded_syllable_has_a_time():
 
 def test_api_with_lips():
     client = make_client(FakeAssessor())
-    pictures = [[t / 30, 0.4, 0.5, 0.0] for t in range(90)]
-    good = json.dumps({"resting_width": 0.58, "pictures": pictures})
+    pictures = [[t / 30, 0.4, 0.0] for t in range(90)]
+    good = json.dumps({"pictures": pictures})
     audio = recording("pingguo_guo_tone1")
     body = post_audio(client, data=audio, lips=good).get_json()
     ping, guo = (s["lips"] for s in body["syllables"])

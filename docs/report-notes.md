@@ -242,15 +242,26 @@ answer in `docs/tutor-answers.md`.
   mix up open and closed; it loses the closed hand.
 - Change: lower limits for losing a hand (0.2 instead of 0.5, detection 0.3), and the
   pen stays down for up to 1.5 s when the closed hand is lost. Opening it lifts the
-  pen, because the open hand is found well. Not yet measured again.
+  pen, because the open hand is found well.
+- Measured again with the same poses (825 pictures): the hand is found in every
+  picture of every pose. Left: a closed hand that is tipped forward was "unsure" in
+  92% of its pictures, because the rule counted one curled finger as stretched.
+  New rule when MediaPipe names no gesture: the distance from the finger tips to
+  their knuckles, divided by the length of the palm (below 0.5 closed, above 0.6
+  open). On this recording 93% -> 99.5% of the pictures are right, the rest unsure,
+  none wrong; tipped forward 8% -> 100%. On the first recording nothing changes
+  much (92% -> 91%). The limits come from these recordings of one person's hand.
+- The writing square moved from the edge towards the middle (14% of the picture
+  free instead of 3%): the writing hand left the picture when its finger was at the
+  edge of the square.
 - Still to measure with a real hand: the same ten characters on the screen and in the
   air, how many the handwriting model reads correctly.
 
 ## 9. Lip check (2027-01-01)
 
 - Model: MediaPipe's face landmarker, ready-made, on the phone. It gives 478 points
-  and 52 face shapes; used are "mouthPucker", the width of the mouth and the gap
-  between the lips. Width and gap are divided by the distance of the eyes.
+  and 52 face shapes; used are "mouthPucker" and the gap between the lips, divided
+  by the distance of the eyes.
 - Method: two videos of native speakers. The phonetic speech model of the tone check
   finds every sound and its time, the face model the lips at that time
   (`ai-server/evaluate_lips.py`). So the limits come from measurements.
@@ -260,21 +271,38 @@ answer in `docs/tutor-answers.md`.
 
 | | Tao (425 syllables) | Ying (835 syllables) |
 |---|---|---|
-| round lips accepted | 124/130 (95%) | 194/235 (83%) |
-| not round found, all other syllables | 171/284 (60%) | 399/600 (66%) |
-| not round found, no round syllable next to it | 103/125 (82%) | 263/325 (81%) |
+| round lips accepted | 119/130 (92%) | 154/235 (66%) |
+| not round found, all other syllables | 204/284 (72%) | 480/600 (80%) |
+| not round found, no round syllable next to it | 113/125 (90%) | 299/325 (92%) |
 | closed lips accepted | 44/46 (96%) | 67/67 (100%) |
 | not closed found, no b, p, m next to it | 220/288 (76%) | 422/638 (66%) |
 
 - "Not round found" uses syllables without such a sound as learners who do not move
   their lips. In fluent speech the lips are often still round from the last sound or
   already for the next one; single words in the app have fewer such neighbours.
-- The limits were chosen with the same two videos, so new speakers can be worse. Not
-  yet tested: learners with real mistakes.
+- The first rule also accepted a mouth that was 5% narrower than at rest (round lips
+  accepted 95% / 83%, not round found 60% / 66%). In the app it praised nearly
+  everything. So a learner recorded 31 single words in front of the phone: with the
+  right lips, and words with u, ü, o also with flat and with wide open lips on
+  purpose. Two takes were silent and four "wrong" ones were in fact round (seen in
+  the numbers; for two of them the speaker was no longer in step with the cards), so
+  they are not counted.
+
+| The learner's words with u, ü, o | Strongest pucker | Old rule | New rule |
+|---|---|---|---|
+| right lips, 7 words | 0.24 to 0.79 | 7 accepted | 7 accepted |
+| flat or wide open lips, 11 words | 0.00 to 0.07 | 7 accepted (wrong) | 0 accepted |
+
+- Why: an open mouth, or a smile that relaxes, is narrower than the mouth before the
+  recording too. So only the pucker counts now, from 0.1 on.
+- The price: in the fast speech of Ying one of three round vowels is not round
+  enough. Single words are said more clearly, but a hint can be wrong.
+- The limits were chosen with these same recordings, so new speakers can be worse.
+  Not yet tested with other learners.
 - Time matters: the sound of Ying's video is about 0.12 s late. Without correcting
-  that, only 77% of the round lips were accepted in an earlier run, against 84% with
-  it. In the app the start of the sound is calculated from the end of the recording
-  and its length, because the microphone starts with a delay.
+  that, only 77% of the round lips were accepted in an earlier run (first rule),
+  against 84% with it. In the app the start of the sound is calculated from the end
+  of the recording and its length, because the microphone starts with a delay.
 - The result is a hint next to the score, not a part of it.
 - Related work: the lips of Mandarin [u] and [y] are both round but differ in width
   (ICPhS 2023, https://guarant.cz/icphs2023/703.pdf).

@@ -1,6 +1,6 @@
 """Do the lips have the right shape for the sounds of a word?
 
-The app watches the lips with MediaPipe's face model and sends three numbers per
+The app watches the lips with MediaPipe's face model and sends two numbers per
 camera picture, no pictures. Two shapes can be told apart well enough:
 
 - "round": the lips are pushed forward for u, ü and o (also in ou, ong, ui ...),
@@ -8,8 +8,9 @@ camera picture, no pictures. Two shapes can be told apart well enough:
 
 Wide open lips for a and spread lips for i could not be told from other vowels,
 so nothing is said about them. The limits were chosen with videos of two native
-speakers, see evaluate_lips.py and docs/report-notes.md. The result is a hint
-next to the score; it does not change the score.
+speakers (evaluate_lips.py) and a learner who said words with wrong lips on
+purpose, see docs/report-notes.md. The result is a hint next to the score; it does
+not change the score.
 """
 
 import json
@@ -20,8 +21,9 @@ import numpy as np
 
 from .phonetics import FINALS, INITIALS, Sounds, sounds_for
 
-PUCKER = 0.05  # MediaPipe's "mouthPucker" (0-1): from here on the lips are round
-NARROW = 0.95  # or the mouth is this narrow, compared with the resting mouth
+# MediaPipe's "mouthPucker" (0-1): from here on the lips are round. The width of the
+# mouth does not help: an open mouth is as narrow as a round one.
+PUCKER = 0.1
 CLOSED = 0.04  # gap between the lips, compared with the distance of the eyes
 MIN_PICTURES = 2
 MAX_PICTURES = 1000
@@ -41,34 +43,27 @@ class LipTrack:
 
     time: np.ndarray  # seconds from the start of the recording
     pucker: np.ndarray
-    width: np.ndarray  # 1 = the resting mouth
     gap: np.ndarray
 
     @classmethod
     def from_json(cls, text: str) -> "LipTrack":
-        """{"resting_width": 0.58, "pictures": [[time, pucker, width, gap], ...]}"""
+        """{"pictures": [[time, pucker, gap], ...]}"""
         try:
-            data = json.loads(text)
-            resting = float(data["resting_width"])
-            rows = [[float(value) for value in row] for row in data["pictures"]]
+            pictures = json.loads(text)["pictures"]
+            rows = [[float(value) for value in row] for row in pictures]
         except (ValueError, TypeError, KeyError) as error:
             raise BadLips("The field 'lips' can't be read.") from error
-        numbers = [resting, *(value for row in rows for value in row)]
         if (
-            resting <= 0
-            or len(rows) > MAX_PICTURES
-            or any(len(row) != 4 for row in rows)
-            or not all(map(math.isfinite, numbers))
+            len(rows) > MAX_PICTURES
+            or any(len(row) != 3 for row in rows)
+            or not all(math.isfinite(value) for row in rows for value in row)
         ):
             raise BadLips("The field 'lips' has wrong values.")
-        time, pucker, width, gap = np.array(rows).reshape(-1, 4).T
-        return cls(time, pucker, width / resting, gap)
+        return cls(*np.array(rows).reshape(-1, 3).T)
 
     def between(self, start: float, end: float) -> "LipTrack":
         inside = (self.time >= start) & (self.time <= end)
-        return LipTrack(
-            self.time[inside], self.pucker[inside], self.width[inside], self.gap[inside]
-        )
+        return LipTrack(self.time[inside], self.pucker[inside], self.gap[inside])
 
 
 def shapes_for(sounds: Sounds) -> list[str]:
@@ -87,10 +82,8 @@ def has_shape(shape: str, lips: LipTrack) -> tuple[bool, float] | None:
     if shape == "closed":
         best = int(lips.gap.argmin())
         return bool(lips.gap[best] <= CLOSED), float(lips.time[best])
-    ok = lips.pucker.max() >= PUCKER or lips.width.min() <= NARROW
-    # 0.1 of pucker is about as clear as a mouth that is 5% narrower.
-    best = int((lips.pucker + 2 * (1 - lips.width)).argmax())
-    return bool(ok), float(lips.time[best])
+    best = int(lips.pucker.argmax())
+    return bool(lips.pucker[best] >= PUCKER), float(lips.time[best])
 
 
 def add_lips(result: dict, lips: LipTrack) -> None:
