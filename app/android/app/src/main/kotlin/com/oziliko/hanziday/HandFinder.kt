@@ -19,6 +19,11 @@ class HandFinder(
                 .setBaseOptions(model)
                 .setRunningMode(RunningMode.VIDEO)
                 .setNumHands(2)
+                // A closed hand at an angle is hard to see: lose it less easily
+                // than with the usual 0.5.
+                .setMinHandDetectionConfidence(0.3f)
+                .setMinHandPresenceConfidence(0.2f)
+                .setMinTrackingConfidence(0.2f)
                 .build(),
         )
 

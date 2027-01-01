@@ -18,6 +18,10 @@ class AirPen {
   /// happen while a hand moves fast.
   static const _gone = 350;
 
+  /// The closed button hand may be gone for longer: seen from the side, the model
+  /// often loses it. The open hand, which lifts the pen, it finds from everywhere.
+  static const _closedGone = 1500;
+
   /// So many pictures in a row must agree before the button changes.
   static const _sure = 2;
 
@@ -75,7 +79,7 @@ class AirPen {
   void _whoIsWho(HandsPicture picture) {
     final t = picture.t;
     if (t - _writerSeen > _gone) writer = null;
-    if (t - _buttonSeen > _gone) button = null;
+    if (t - _buttonSeen > (down ? _closedGone : _gone)) button = null;
 
     final hands = [...picture.hands];
     // Sometimes the same hand is found twice.

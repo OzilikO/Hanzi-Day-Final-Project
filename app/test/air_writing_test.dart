@@ -57,7 +57,21 @@ void main() {
       expect(pen.update(picture(120, null, closed: true)), PenMove.none);
       expect(pen.update(picture(160, 0.62, closed: true)), PenMove.draw);
       expect(pen.update(picture(200, 0.62)), PenMove.draw); // button hidden
-      expect(pen.update(picture(700, 0.62)), PenMove.none);
+      // The model often loses a closed hand that it sees from the side.
+      expect(pen.update(picture(1600, 0.62)), PenMove.draw);
+      expect(pen.update(picture(1800, 0.62)), PenMove.none);
+      expect(pen.down, isFalse);
+    });
+
+    test('an open hand lifts the pen after a closed one was lost', () {
+      final pen = AirPen();
+      for (final t in [0, 40, 80]) {
+        pen.update(picture(t, 0.6, closed: true));
+      }
+      pen
+        ..update(picture(600, 0.6))
+        ..update(picture(640, 0.6, closed: false))
+        ..update(picture(680, 0.6, closed: false));
       expect(pen.down, isFalse);
     });
 

@@ -234,6 +234,15 @@ answer in `docs/tutor-answers.md`.
   second, the line follows the finger, little delay, and the handwriting model read
   人. Problem: the button hand is recognized well only when its palm side points at
   the camera; at an angle, open and closed are mixed up.
+- Measured with one hand in 12 poses (839 pictures, 3 s per pose, MediaPipe's usual
+  limits). Found / right open or closed, in all pictures of the pose: closed hand
+  from the front 69% / 50%, turned left 84% / 80%, turned right 100% / 100%, tipped
+  forward 100% / 100%, from the side 13% / 9%, held freely 100% / 100%. The open hand
+  was found in every picture once the pose was held. So the model mostly does not
+  mix up open and closed; it loses the closed hand.
+- Change: lower limits for losing a hand (0.2 instead of 0.5, detection 0.3), and the
+  pen stays down for up to 1.5 s when the closed hand is lost. Opening it lifts the
+  pen, because the open hand is found well. Not yet measured again.
 - Still to measure with a real hand: the same ten characters on the screen and in the
   air, how many the handwriting model reads correctly.
 

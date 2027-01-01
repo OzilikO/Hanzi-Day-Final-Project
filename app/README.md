@@ -25,6 +25,9 @@ so that needs internet once:
 index finger of one hand is the pen. The other hand is the button: closed, the pen
 is down; open, it is up. The arrows button swaps the hands.
 
+The pen stays down for a moment when the closed hand is lost, because the model often
+does not see a fist from the side.
+
 `HandFinder.kt` only reports the 21 points and the gesture of each hand;
 `lib/services/air_pen.dart` decides which hand is which, when the pen is down, and
 smooths the line (1 euro filter). The handwriting model then reads the strokes like
