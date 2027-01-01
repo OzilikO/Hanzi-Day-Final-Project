@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -164,132 +166,139 @@ class _WritingPageState extends State<WritingPage> {
     final last = _index == count - 1;
     return Scaffold(
       appBar: AppBar(title: Text('Write it · ${_index + 1} of $count')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Row(
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, page) => ListView(
+            padding: const EdgeInsets.all(16),
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _character.pinyin,
+                          style: const TextStyle(
+                            color: HanziColors.action,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          _character.meaning.isEmpty
+                              ? widget.word.english
+                              : _character.meaning,
+                          style: const TextStyle(color: HanziColors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    shapes.count == 0
+                        ? '${_ink.length} strokes'
+                        : 'Stroke ${_ink.length} of ${shapes.count}',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(
+                    value: false,
+                    icon: Icon(Icons.touch_app_outlined),
+                    label: Text('On the screen'),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    icon: Icon(Icons.back_hand_outlined),
+                    label: Text('In the air'),
+                  ),
+                ],
+                selected: {_inTheAir},
+                onSelectionChanged: _checked || _busy
+                    ? null
+                    : (choice) => setState(() {
+                        _inTheAir = choice.single;
+                        _pointer = null;
+                        _ink.clear();
+                      }),
+              ),
+              const SizedBox(height: 12),
+              if (_inTheAir)
+                AirSquare(
+                  // What the rest of the page leaves free: the buttons must be in
+                  // reach, because nobody can scroll while writing with both hands.
+                  maxHeight: max(240, page.maxHeight - 330),
+                  paper: _paper(shapes),
+                  writing: !_checked && !_busy,
+                  onPoint: (point, {required newStroke}) =>
+                      _add(point, 1, newStroke: newStroke),
+                )
+              else
+                _square(shapes),
+              const SizedBox(height: 12),
+              if (!_checked) ...[
+                Row(
                   children: [
-                    Text(
-                      _character.pinyin,
-                      style: const TextStyle(
-                        color: HanziColors.action,
-                        fontWeight: FontWeight.w700,
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _ink.isEmpty || _busy
+                            ? null
+                            : () => setState(_ink.removeLast),
+                        child: const Text('Undo'),
                       ),
                     ),
-                    Text(
-                      _character.meaning.isEmpty
-                          ? widget.word.english
-                          : _character.meaning,
-                      style: const TextStyle(color: HanziColors.muted),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => setState(() => _hint = !_hint),
+                        child: Text(_hint ? 'Hide hint' : 'Show hint'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _ink.isEmpty || _busy
+                            ? null
+                            : () => setState(_ink.clear),
+                        child: const Text('Clear'),
+                      ),
                     ),
                   ],
                 ),
-              ),
-              Text(
-                shapes.count == 0
-                    ? '${_ink.length} strokes'
-                    : 'Stroke ${_ink.length} of ${shapes.count}',
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(
-                value: false,
-                icon: Icon(Icons.touch_app_outlined),
-                label: Text('On the screen'),
-              ),
-              ButtonSegment(
-                value: true,
-                icon: Icon(Icons.back_hand_outlined),
-                label: Text('In the air'),
-              ),
-            ],
-            selected: {_inTheAir},
-            onSelectionChanged: _checked || _busy
-                ? null
-                : (choice) => setState(() {
-                    _inTheAir = choice.single;
-                    _pointer = null;
-                    _ink.clear();
-                  }),
-          ),
-          const SizedBox(height: 12),
-          if (_inTheAir)
-            AirSquare(
-              paper: _paper(shapes),
-              writing: !_checked && !_busy,
-              onPoint: (point, {required newStroke}) =>
-                  _add(point, 1, newStroke: newStroke),
-            )
-          else
-            _square(shapes),
-          const SizedBox(height: 12),
-          if (!_checked) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _ink.isEmpty || _busy
-                        ? null
-                        : () => setState(_ink.removeLast),
-                    child: const Text('Undo'),
-                  ),
+                const SizedBox(height: 10),
+                FilledButton(
+                  onPressed: _ink.isEmpty || _busy ? null : _check,
+                  child: Text(_busy ? 'Reading your writing…' : 'Check'),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => setState(() => _hint = !_hint),
-                    child: Text(_hint ? 'Hide hint' : 'Show hint'),
-                  ),
+              ] else ...[
+                FeedbackBox(
+                  status: _results[_index].status,
+                  title: _character.han,
+                  text: _results[_index].feedback,
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _ink.isEmpty || _busy
-                        ? null
-                        : () => setState(_ink.clear),
-                    child: const Text('Clear'),
-                  ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _busy ? null : _again,
+                        child: const Text('Try again'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _busy ? null : _next,
+                        child: Text(last ? 'Finish' : 'Next character'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
-            ),
-            const SizedBox(height: 10),
-            FilledButton(
-              onPressed: _ink.isEmpty || _busy ? null : _check,
-              child: Text(_busy ? 'Reading your writing…' : 'Check'),
-            ),
-          ] else ...[
-            FeedbackBox(
-              status: _results[_index].status,
-              title: _character.han,
-              text: _results[_index].feedback,
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _busy ? null : _again,
-                    child: const Text('Try again'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _busy ? null : _next,
-                    child: Text(last ? 'Finish' : 'Next character'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }

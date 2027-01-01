@@ -74,7 +74,12 @@ class _ReviewPageState extends State<ReviewPage> {
     },
     child: Scaffold(
       appBar: AppBar(title: const Text('Review')),
-      body: ListView(padding: const EdgeInsets.all(16), children: _content()),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: _content(),
+        ),
+      ),
     ),
   );
 
@@ -135,7 +140,7 @@ class _ReviewPageState extends State<ReviewPage> {
                 ? Column(
                     children: [
                       if (word.hasPhoto) ...[
-                        WordPhoto(word: word, height: 130),
+                        WholePhoto.ofWord(context, word, maxPart: 0.3),
                         const SizedBox(height: 12),
                       ],
                       WordHeadline(

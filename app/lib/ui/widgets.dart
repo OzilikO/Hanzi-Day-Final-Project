@@ -147,34 +147,81 @@ class WordHeadline extends StatelessWidget {
   );
 }
 
-/// The photo of a saved word, or its first character when it has none.
+/// A whole photo in its own shape, nothing cut off: as wide as the page, or
+/// narrower when it would be higher than [maxPart] of the screen.
+class WholePhoto extends StatelessWidget {
+  const WholePhoto(
+    this.photo, {
+    super.key,
+    required this.label,
+    this.maxPart = 0.45,
+  });
+
+  /// The photo of a saved word. Only for a word that has one.
+  WholePhoto.ofWord(
+    BuildContext context,
+    SavedWord word, {
+    super.key,
+    this.maxPart = 0.45,
+  }) : photo = NetworkImage(
+         context.read<AppState>().cloud.photoUrl(word.id),
+         headers: context.read<AppState>().cloud.headers,
+       ),
+       label = 'Your photo of ${word.english}';
+
+  final ImageProvider photo;
+  final String label;
+  final double maxPart;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * maxPart,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Image(
+          image: photo,
+          semanticLabel: label,
+          frameBuilder: (_, image, frame, _) =>
+              frame == null ? const SizedBox(height: 170) : image,
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The small photo of a saved word in a list, or its first character when it
+/// has none.
 class WordPhoto extends StatelessWidget {
-  const WordPhoto({super.key, required this.word, this.size = 46, this.height});
+  const WordPhoto({super.key, required this.word});
+
+  static const size = 46.0;
 
   final SavedWord word;
-  final double size;
-  final double? height; // for a wide photo; then the width is free
 
   @override
   Widget build(BuildContext context) {
     final placeholder = Container(
-      width: height == null ? size : double.infinity,
-      height: height ?? size,
+      width: size,
+      height: size,
       color: HanziColors.jadeSoft,
       alignment: Alignment.center,
       child: Han(word.han.characters.first, color: HanziColors.jade),
     );
     final cloud = context.read<AppState>().cloud;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(height == null ? 10 : 16),
+      borderRadius: BorderRadius.circular(10),
       child: word.hasPhoto
           ? Image.network(
               cloud.photoUrl(word.id),
               headers: cloud.headers,
-              width: height == null ? size : double.infinity,
-              height: height ?? size,
+              width: size,
+              height: size,
               fit: BoxFit.cover,
-              cacheWidth: height == null ? 200 : null,
+              cacheWidth: 200,
               semanticLabel: 'Your photo of ${word.english}',
               errorBuilder: (_, _, _) => placeholder,
             )

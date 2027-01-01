@@ -300,10 +300,18 @@ class TestApp {
   late final AppState state;
 
   /// Start on a small phone (360 x 640), where layouts overflow first.
-  Future<void> start(WidgetTester tester, {Size size = const Size(360, 640)}) {
+  /// [bars]: the heights of the status bar and the navigation bar.
+  Future<void> start(
+    WidgetTester tester, {
+    Size size = const Size(360, 640),
+    ({double top, double bottom}) bars = (top: 0, bottom: 0),
+  }) {
+    final padding = FakeViewPadding(top: bars.top * 3, bottom: bars.bottom * 3);
     tester.view
       ..physicalSize = size * 3
-      ..devicePixelRatio = 3;
+      ..devicePixelRatio = 3
+      ..padding = padding
+      ..viewPadding = padding;
     addTearDown(tester.view.reset);
     return tester.runAsync(state.start).then((_) async {
       await tester.pumpWidget(HanziDayApp(state: state));

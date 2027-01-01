@@ -134,21 +134,15 @@ class _ResultPageState extends State<ResultPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Your photo')),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Image.memory(
-            widget.photo,
-            height: 210,
-            fit: BoxFit.cover,
-            semanticLabel: 'Your photo',
-          ),
-        ),
-        const SizedBox(height: 14),
-        ..._content(),
-      ],
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          WholePhoto(MemoryImage(widget.photo), label: 'Your photo'),
+          const SizedBox(height: 14),
+          ..._content(),
+        ],
+      ),
     ),
   );
 

@@ -55,61 +55,63 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Profile')),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text(
-          'Logged in as $_username',
-          style: const TextStyle(color: HanziColors.muted),
-        ),
-        const SizedBox(height: 14),
-        TextField(
-          controller: _name,
-          maxLength: 40,
-          decoration: const InputDecoration(labelText: 'Your name'),
-        ),
-        AvatarPicker(
-          selected: _avatar,
-          onSelected: (value) => setState(() => _avatar = value),
-        ),
-        const SizedBox(height: 14),
-        LevelPicker(
-          selected: _level,
-          onSelected: (value) => setState(() => _level = value),
-        ),
-        const SizedBox(height: 14),
-        Text('Daily goal: $_goal words'),
-        Slider(
-          value: _goal.toDouble(),
-          min: 1,
-          max: 50,
-          divisions: 49,
-          label: '$_goal',
-          onChanged: (value) => setState(() => _goal = value.round()),
-        ),
-        FilledButton(
-          onPressed: _busy ? null : _save,
-          child: const Text('Save'),
-        ),
-        const Divider(height: 40),
-        ListTile(
-          leading: const Icon(Icons.dns_outlined),
-          title: const Text('Servers'),
-          onTap: () => showServersDialog(context),
-        ),
-        ListTile(
-          leading: const Icon(Icons.logout),
-          title: const Text('Log out'),
-          onTap: _state.logOut,
-        ),
-        ListTile(
-          leading: const Icon(Icons.delete_forever_outlined),
-          title: const Text('Delete account'),
-          textColor: HanziColors.action,
-          iconColor: HanziColors.action,
-          onTap: _deleteAccount,
-        ),
-      ],
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            'Logged in as $_username',
+            style: const TextStyle(color: HanziColors.muted),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _name,
+            maxLength: 40,
+            decoration: const InputDecoration(labelText: 'Your name'),
+          ),
+          AvatarPicker(
+            selected: _avatar,
+            onSelected: (value) => setState(() => _avatar = value),
+          ),
+          const SizedBox(height: 14),
+          LevelPicker(
+            selected: _level,
+            onSelected: (value) => setState(() => _level = value),
+          ),
+          const SizedBox(height: 14),
+          Text('Daily goal: $_goal words'),
+          Slider(
+            value: _goal.toDouble(),
+            min: 1,
+            max: 50,
+            divisions: 49,
+            label: '$_goal',
+            onChanged: (value) => setState(() => _goal = value.round()),
+          ),
+          FilledButton(
+            onPressed: _busy ? null : _save,
+            child: const Text('Save'),
+          ),
+          const Divider(height: 40),
+          ListTile(
+            leading: const Icon(Icons.dns_outlined),
+            title: const Text('Servers'),
+            onTap: () => showServersDialog(context),
+          ),
+          ListTile(
+            leading: const Icon(Icons.logout),
+            title: const Text('Log out'),
+            onTap: _state.logOut,
+          ),
+          ListTile(
+            leading: const Icon(Icons.delete_forever_outlined),
+            title: const Text('Delete account'),
+            textColor: HanziColors.action,
+            iconColor: HanziColors.action,
+            onTap: _deleteAccount,
+          ),
+        ],
+      ),
     ),
   );
 }

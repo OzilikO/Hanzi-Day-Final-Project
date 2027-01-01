@@ -110,8 +110,12 @@ void main() {
     ];
     final app = TestApp(token: 'secret')
       ..servers.words = [FakeServers.word(1, '人', 'rén', 'person')];
-    // The size of the screen of a Galaxy S23 FE.
-    await app.start(tester, size: const Size(360, 780));
+    // The screen of a Galaxy S23 FE, with its two bars.
+    await app.start(
+      tester,
+      size: const Size(384, 832),
+      bars: (top: 34, bottom: 48),
+    );
     final lesson = Lesson.fromJson(FakeServers.lesson('人'));
     tester
         .state<NavigatorState>(find.byType(Navigator).first)
@@ -151,6 +155,7 @@ void main() {
 
     app.handwriting.answer = ['人'];
     // Without scrolling: both hands are busy.
+    expect(tester.getRect(find.text('Check')).bottom, lessThan(832 - 48));
     await tester.tap(find.text('Check'));
     await tester.pumpAndSettle();
     expect(find.textContaining('The model reads it as 人.'), findsOneWidget);

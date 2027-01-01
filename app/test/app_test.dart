@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show ImageByteFormat;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hanziday/models/word.dart';
 import 'package:hanziday/ui/capture.dart';
+import 'package:hanziday/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fakes.dart';
@@ -115,6 +117,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('your phone is 90% sure'), findsOneWidget);
     expect(app.servers.log, isNot(contains('POST /api/recognize')));
+  });
+
+  testWidgets('a photo keeps its shape', (tester) async {
+    for (final (width, height) in const [(300, 400), (400, 300), (100, 900)]) {
+      final image = await tester.runAsync(
+        () => createTestImage(width: width * 4, height: height * 4),
+      );
+      final png = await tester.runAsync(
+        () => image!.toByteData(format: ImageByteFormat.png),
+      );
+      final photo = MemoryImage(png!.buffer.asUint8List());
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ListView(children: [WholePhoto(photo, label: 'photo')]),
+        ),
+      );
+      await tester.runAsync(
+        () => precacheImage(photo, tester.element(find.byType(WholePhoto))),
+      );
+      await tester.pumpAndSettle();
+      final size = tester.getSize(find.byType(RawImage));
+      expect(size.aspectRatio, closeTo(width / height, 0.01));
+      expect(size.height, lessThanOrEqualTo(600 * 0.45));
+    }
+  });
+
+  testWidgets('pages end above the navigation bar', (tester) async {
+    final app = TestApp(token: 'secret')..servers.words = [cup];
+    await app.start(tester, bars: (top: 30, bottom: 48));
+    await tapOn(tester, find.text('杯子'));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -5000));
+    await tester.pumpAndSettle();
+    final last = find.text('Radical 木 · 2 strokes').last;
+    expect(tester.getRect(last).bottom, lessThan(640 - 48));
   });
 
   testWidgets('the lesson teaches use and characters', (tester) async {

@@ -17,11 +17,13 @@ import 'widgets.dart';
 class AirSquare extends StatefulWidget {
   const AirSquare({
     super.key,
+    required this.maxHeight,
     required this.paper,
     required this.writing,
     required this.onPoint,
   });
 
+  final double maxHeight; // of the picture, without the line of help below
   final StrokePainter paper;
   final bool writing; // false: the character is being checked
 
@@ -146,13 +148,10 @@ class _AirSquareState extends State<AirSquare> {
         onPressed: () => setState(_start),
       );
     }
-    // Not higher than about half of the screen: the buttons below must be in
-    // reach, because nobody can scroll while writing with both hands.
-    final height = MediaQuery.sizeOf(context).height * 0.52;
     return Column(
       children: [
         ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: height),
+          constraints: BoxConstraints(maxHeight: widget.maxHeight),
           child: AspectRatio(
             aspectRatio: _AirPainter.shape,
             child: ClipRRect(

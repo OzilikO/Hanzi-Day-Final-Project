@@ -85,77 +85,79 @@ class _WordPageState extends State<WordPage> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        children: [
-          if (word.hasPhoto) WordPhoto(word: word, height: 170),
-          const SizedBox(height: 12),
-          PaperCard(
-            child: Column(
-              children: [
-                WordHeadline(
-                  han: word.han,
-                  pinyin: word.pinyin,
-                  english: word.english,
-                ),
-                SpeakButton(word.han),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (_error case final error?)
-            MessageCard(
-              icon: Icons.cloud_off_outlined,
-              title: 'The lesson was not loaded',
-              text: error,
-              button: 'Try again',
-              onPressed: _load,
-            )
-          else if (lesson == null)
-            const Center(child: CircularProgressIndicator())
-          else ...[
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () =>
-                        openPage(context, PronunciationPage(word: word)),
-                    icon: const Icon(Icons.mic_none),
-                    label: const Text('Say it'),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          children: [
+            if (word.hasPhoto) WholePhoto.ofWord(context, word),
+            const SizedBox(height: 12),
+            PaperCard(
+              child: Column(
+                children: [
+                  WordHeadline(
+                    han: word.han,
+                    pinyin: word.pinyin,
+                    english: word.english,
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () => openPage(
-                      context,
-                      WritingPage(word: word, characters: lesson.characters),
+                  SpeakButton(word.han),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_error case final error?)
+              MessageCard(
+                icon: Icons.cloud_off_outlined,
+                title: 'The lesson was not loaded',
+                text: error,
+                button: 'Try again',
+                onPressed: _load,
+              )
+            else if (lesson == null)
+              const Center(child: CircularProgressIndicator())
+            else ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () =>
+                          openPage(context, PronunciationPage(word: word)),
+                      icon: const Icon(Icons.mic_none),
+                      label: const Text('Say it'),
                     ),
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Write it'),
                   ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () => openPage(
+                        context,
+                        WritingPage(word: word, characters: lesson.characters),
+                      ),
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Write it'),
+                    ),
+                  ),
+                ],
+              ),
+              if (lesson.measure case final phrase?)
+                _PhraseCard(
+                  title: 'Counting it',
+                  phrase: phrase,
+                  note:
+                      'In Chinese a measure word goes between the number and '
+                      'the thing.',
                 ),
-              ],
-            ),
-            if (lesson.measure case final phrase?)
-              _PhraseCard(
-                title: 'Counting it',
-                phrase: phrase,
-                note:
-                    'In Chinese a measure word goes between the number and '
-                    'the thing.',
-              ),
-            if (lesson.example case final phrase?)
-              _PhraseCard(title: 'In a sentence', phrase: phrase),
-            const SizedBox(height: 18),
-            const Overline('The characters'),
-            for (final character in lesson.characters)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: _CharacterCard(character),
-              ),
+              if (lesson.example case final phrase?)
+                _PhraseCard(title: 'In a sentence', phrase: phrase),
+              const SizedBox(height: 18),
+              const Overline('The characters'),
+              for (final character in lesson.characters)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: _CharacterCard(character),
+                ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

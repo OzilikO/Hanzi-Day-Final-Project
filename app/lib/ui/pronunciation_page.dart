@@ -84,72 +84,74 @@ class _PronunciationPageState extends State<PronunciationPage> {
     final result = _result;
     return Scaffold(
       appBar: AppBar(title: const Text('Say it')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          PaperCard(
-            padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
-            child: WordHeadline(
-              han: widget.word.han,
-              pinyin: widget.word.pinyin,
-              english: widget.word.english,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SpeakButton(widget.word.han, label: 'Listen first'),
-          const SizedBox(height: 24),
-          Center(
-            child: SizedBox.square(
-              dimension: 84,
-              child: IconButton.filled(
-                onPressed: switch (_step) {
-                  _Step.ready => _start,
-                  _Step.recording => _stop,
-                  _Step.checking => null,
-                },
-                iconSize: 38,
-                tooltip: _step == _Step.recording ? 'Stop' : 'Record',
-                icon: _step == _Step.checking
-                    ? const CircularProgressIndicator()
-                    : Icon(_step == _Step.recording ? Icons.stop : Icons.mic),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            switch (_step) {
-              _Step.ready => result == null ? 'Tap and speak' : 'Try again',
-              _Step.recording => 'Listening… tap to stop',
-              _Step.checking => 'Checking…',
-            },
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: HanziColors.muted),
-          ),
-          if (result != null) ...[
-            const SizedBox(height: 16),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
             PaperCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Overline('Your score'),
-                  Text(
-                    '${result.score}/100',
-                    style: const TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  for (final s in result.syllables)
-                    FeedbackBox(
-                      status: s.status,
-                      title: s.pinyin,
-                      text: s.feedback,
-                    ),
-                ],
+              padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
+              child: WordHeadline(
+                han: widget.word.han,
+                pinyin: widget.word.pinyin,
+                english: widget.word.english,
               ),
             ),
+            const SizedBox(height: 12),
+            SpeakButton(widget.word.han, label: 'Listen first'),
+            const SizedBox(height: 24),
+            Center(
+              child: SizedBox.square(
+                dimension: 84,
+                child: IconButton.filled(
+                  onPressed: switch (_step) {
+                    _Step.ready => _start,
+                    _Step.recording => _stop,
+                    _Step.checking => null,
+                  },
+                  iconSize: 38,
+                  tooltip: _step == _Step.recording ? 'Stop' : 'Record',
+                  icon: _step == _Step.checking
+                      ? const CircularProgressIndicator()
+                      : Icon(_step == _Step.recording ? Icons.stop : Icons.mic),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              switch (_step) {
+                _Step.ready => result == null ? 'Tap and speak' : 'Try again',
+                _Step.recording => 'Listening… tap to stop',
+                _Step.checking => 'Checking…',
+              },
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: HanziColors.muted),
+            ),
+            if (result != null) ...[
+              const SizedBox(height: 16),
+              PaperCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Overline('Your score'),
+                    Text(
+                      '${result.score}/100',
+                      style: const TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    for (final s in result.syllables)
+                      FeedbackBox(
+                        status: s.status,
+                        title: s.pinyin,
+                        text: s.feedback,
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
