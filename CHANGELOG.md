@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.11.1](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.11.0...v0.11.1) (2027-01-01)
+
+### Bug Fixes
+
+* show whole photos and keep pages above the navigation bar ([b6f6b4e](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/b6f6b4e598c270d6070c79adeb7ce827f1ebfddd))
+
 ## [0.11.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.10.0...v0.11.0) (2026-12-30)
 
 ### Features
