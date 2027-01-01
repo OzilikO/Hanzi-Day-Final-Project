@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.17.1](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.17.0...v0.17.1) (2027-01-01)
+
+### Bug Fixes
+
+* help bot reads letters of a Turkish keyboard, long answers stay visible ([49d1529](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/49d15294b76d6507838b533a8f48ac9e7b2d4605))
+
 ## [0.17.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.16.0...v0.17.0) (2027-01-01)
 
 ### Features
