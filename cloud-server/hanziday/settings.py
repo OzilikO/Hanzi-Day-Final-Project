@@ -39,6 +39,9 @@ ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",")
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
 
+# The help bot (help-bot/), e.g. http://help:5000. Empty: it is off.
+HELP_URL = os.environ.get("HELP_URL", "").rstrip("/")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -50,6 +53,7 @@ INSTALLED_APPS = [
     "rest_framework.authtoken",
     "accounts",
     "learning",
+    "helpbot",
 ]
 
 MIDDLEWARE = [
@@ -110,7 +114,7 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "EXCEPTION_HANDLER": "hanziday.errors.json_error",
     # Slows down password guessing.
-    "DEFAULT_THROTTLE_RATES": {"login": "20/min"},
+    "DEFAULT_THROTTLE_RATES": {"login": "20/min", "help": "30/min"},
 }
 
 # Uploaded photos. They are private: only their owner gets them, through
@@ -136,6 +140,7 @@ LOGGING = {
     "loggers": {
         "accounts": {"handlers": ["console"], "level": "INFO"},
         "learning": {"handlers": ["console"], "level": "INFO"},
+        "helpbot": {"handlers": ["console"], "level": "INFO"},
         "django": {"handlers": ["console"], "level": "WARNING"},
     },
 }

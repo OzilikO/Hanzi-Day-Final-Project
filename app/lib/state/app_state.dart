@@ -16,6 +16,9 @@ import '../services/voice.dart';
 
 enum Session { loading, loggedOut, loggedIn }
 
+/// The tabs of the home page.
+enum HomeTab { today, words, progress }
+
 /// Who is logged in, and their words and progress. Every screen reads it.
 class AppState extends ChangeNotifier {
   AppState({
@@ -42,6 +45,7 @@ class AppState extends ChangeNotifier {
   bool watchLips = false;
 
   Session session = Session.loading;
+  HomeTab tab = HomeTab.today;
   Profile? profile;
   List<SavedWord> words = const [];
   Progress? progress;
@@ -52,6 +56,11 @@ class AppState extends ChangeNotifier {
   TutorPlan? plan;
   String? planError;
   bool planning = false;
+
+  void showTab(HomeTab chosen) {
+    tab = chosen;
+    notifyListeners();
+  }
 
   /// On start: continue with the saved login, if there is one.
   Future<void> start() async {
@@ -112,6 +121,7 @@ class AppState extends ChangeNotifier {
   Future<void> _leave() async {
     cloud.token = null;
     await store.saveToken(null);
+    tab = HomeTab.today;
     profile = null;
     progress = null;
     words = const [];

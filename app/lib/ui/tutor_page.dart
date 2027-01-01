@@ -4,12 +4,15 @@ import 'package:provider/provider.dart';
 import '../models/tutor.dart';
 import '../services/api_client.dart';
 import '../state/app_state.dart';
+import 'chat.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 /// Chat with the tutor. The conversation is not saved.
 class TutorPage extends StatefulWidget {
-  const TutorPage({super.key});
+  const TutorPage({super.key, this.question = ''});
+
+  final String question; // already in the text field, not sent yet
 
   @override
   State<TutorPage> createState() => _TutorPageState();
@@ -22,7 +25,7 @@ class _TutorPageState extends State<TutorPage> {
     'How does the third tone work?',
   ];
 
-  final _text = TextEditingController();
+  late final _text = TextEditingController(text: widget.question);
   final List<ChatMessage> _messages = [];
   bool _waiting = false;
   String? _error;
@@ -68,11 +71,13 @@ class _TutorPageState extends State<TutorPage> {
                 if (_error case final error?)
                   FeedbackBox(status: 'fail', title: 'No answer.', text: error),
                 if (_waiting)
-                  const _Bubble(
-                    ChatMessage('Thinking…', fromLearner: false),
+                  const ChatBubble(
+                    'Thinking…',
+                    fromLearner: false,
                     faint: true,
                   ),
-                for (final message in _messages.reversed) _Bubble(message),
+                for (final message in _messages.reversed)
+                  ChatBubble(message.text, fromLearner: message.fromLearner),
                 if (_messages.isEmpty) ...[
                   for (final idea in _ideas.reversed)
                     Align(
@@ -94,64 +99,12 @@ class _TutorPageState extends State<TutorPage> {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 8, 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _text,
-                    maxLength: 500,
-                    minLines: 1,
-                    maxLines: 4,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: _send,
-                    decoration: const InputDecoration(
-                      hintText: 'Your question',
-                      counterText: '',
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: _waiting ? null : () => _send(_text.text),
-                  icon: const Icon(Icons.send),
-                  color: HanziColors.action,
-                  tooltip: 'Send',
-                ),
-              ],
-            ),
+          ChatField(
+            controller: _text,
+            maxLength: 500,
+            onSend: _waiting ? null : _send,
           ),
         ],
-      ),
-    ),
-  );
-}
-
-class _Bubble extends StatelessWidget {
-  const _Bubble(this.message, {this.faint = false});
-
-  final ChatMessage message;
-  final bool faint;
-
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: message.fromLearner
-        ? Alignment.centerRight
-        : Alignment.centerLeft,
-    child: Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      constraints: BoxConstraints(
-        maxWidth: MediaQuery.sizeOf(context).width * 0.8,
-      ),
-      decoration: BoxDecoration(
-        color: message.fromLearner ? HanziColors.redSoft : HanziColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HanziColors.line),
-      ),
-      child: SelectableText(
-        message.text,
-        style: TextStyle(color: faint ? HanziColors.muted : HanziColors.ink),
       ),
     ),
   );

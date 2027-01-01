@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/profile.dart';
 import '../state/app_state.dart';
+import 'help_page.dart';
 import 'servers_dialog.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -62,13 +63,20 @@ class _AuthPageState extends State<AuthPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: IconButton(
-                onPressed: () => showServersDialog(context),
-                icon: const Icon(Icons.dns_outlined),
-                tooltip: 'Servers',
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton(
+                  onPressed: () => openPage(context, const HelpPage()),
+                  icon: const Icon(Icons.help_outline),
+                  tooltip: 'Help',
+                ),
+                IconButton(
+                  onPressed: () => showServersDialog(context),
+                  icon: const Icon(Icons.dns_outlined),
+                  tooltip: 'Servers',
+                ),
+              ],
             ),
             const Align(alignment: Alignment.centerLeft, child: Seal(size: 72)),
             const SizedBox(height: 16),

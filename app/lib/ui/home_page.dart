@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../state/app_state.dart';
 import 'capture.dart';
+import 'help_page.dart';
 import 'progress_tab.dart';
 import 'servers_dialog.dart';
 import 'today_tab.dart';
@@ -10,24 +11,10 @@ import 'widgets.dart';
 import 'words_tab.dart';
 
 /// The tabs. "Capture" is a button in the bar, not a tab: it opens the camera.
-class HomePage extends StatefulWidget {
+class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
-  @override
-  State<HomePage> createState() => _HomePageState();
-}
-
-class _HomePageState extends State<HomePage> {
-  static const _capture = 1;
-  int _index = 0;
-
-  void _select(int index) {
-    if (index == _capture) {
-      captureWord(context);
-    } else {
-      setState(() => _index = index);
-    }
-  }
+  static const _bar = [HomeTab.today, null, HomeTab.words, HomeTab.progress];
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +38,10 @@ class _HomePageState extends State<HomePage> {
                   child: const Text('Server addresses'),
                 ),
                 TextButton(
+                  onPressed: () => openPage(context, const HelpPage()),
+                  child: const Text('Help'),
+                ),
+                TextButton(
                   onPressed: state.logOut,
                   child: const Text('Log out'),
                 ),
@@ -59,18 +50,23 @@ class _HomePageState extends State<HomePage> {
     } else {
       body = RefreshIndicator(
         onRefresh: state.refresh,
-        child: switch (_index) {
-          0 => TodayTab(onShowWords: () => _select(2)),
-          2 => const WordsTab(),
-          _ => const ProgressTab(),
+        child: switch (state.tab) {
+          HomeTab.today => TodayTab(
+            onShowWords: () => state.showTab(HomeTab.words),
+          ),
+          HomeTab.words => const WordsTab(),
+          HomeTab.progress => const ProgressTab(),
         },
       );
     }
     return Scaffold(
       body: SafeArea(child: body),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: _select,
+        selectedIndex: _bar.indexOf(state.tab),
+        onDestinationSelected: (index) => switch (_bar[index]) {
+          null => captureWord(context),
+          final tab => state.showTab(tab),
+        },
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.wb_sunny_outlined),

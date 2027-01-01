@@ -1,0 +1,384 @@
+{
+  "topics": [
+    {
+      "id": "start",
+      "title": "How the app works",
+      "questions": [
+        "What can I do with this app?",
+        "How do I start learning?",
+        "What is HanziDay?",
+        "Explain the app to me",
+        "I am a beginner, where do I begin?",
+        "How does HanziDay work?"
+      ],
+      "answer": "HanziDay teaches you Chinese from the things around you. Photograph an object, save its Chinese word, then practise to say and write it. The app brings every word back for review before you forget it.",
+      "button": "Capture a word",
+      "page": "capture"
+    },
+    {
+      "id": "capture",
+      "title": "Save a new word",
+      "questions": [
+        "How do I add a new word?",
+        "How do I save a word with a photo?",
+        "How do I take a picture of an object?",
+        "Can I use a photo from my gallery?",
+        "Open the camera",
+        "Learn the Chinese name of a thing I see",
+        "Put an object into my collection"
+      ],
+      "answer": "Tap Capture at the bottom. Take a photo with one object in the middle, or choose one from the gallery. Check the word, then tap Save and learn.",
+      "button": "Capture a word",
+      "page": "capture"
+    },
+    {
+      "id": "wrong_word",
+      "title": "The word is wrong",
+      "questions": [
+        "The app recognised the wrong object",
+        "How do I correct the word it found?",
+        "No object was found in my photo",
+        "How do I type a word myself?",
+        "The photo shows something else than the app says",
+        "Change or edit the found word",
+        "The translation of my photo is wrong"
+      ],
+      "answer": "On the page with your photo, pick one of the other guesses, or tap Edit and type the meaning in English: the Chinese word follows. The photo model knows 80 everyday objects, so for other things you have to type.",
+      "button": "Capture a word",
+      "page": "capture"
+    },
+    {
+      "id": "words",
+      "title": "Find a saved word",
+      "questions": [
+        "Where are my saved words?",
+        "How do I search for a word?",
+        "Show my word list",
+        "How do I open the lesson of a word again?",
+        "Look at an old word again",
+        "The list of all the vocabulary I collected"
+      ],
+      "answer": "All your words are in the Words tab. Search there in Chinese, in pinyin or in English, or show only new, learning or mastered words. Tap a word to open its lesson.",
+      "button": "Open my words",
+      "page": "words"
+    },
+    {
+      "id": "delete_word",
+      "title": "Delete a word",
+      "questions": [
+        "How do I delete a word?",
+        "Remove a word from my list",
+        "I saved the wrong word, how do I get rid of it?",
+        "Throw away one word",
+        "I do not need this word anymore"
+      ],
+      "answer": "Open the word in the Words tab and tap the bin at the top right. Its photo and your results for it are deleted too.",
+      "button": "Open my words",
+      "page": "words"
+    },
+    {
+      "id": "say",
+      "title": "Check my pronunciation",
+      "questions": [
+        "How do I practise my pronunciation?",
+        "How do I record my voice?",
+        "Does the app check my tones?",
+        "How do I hear a word?",
+        "I want to speak and get feedback",
+        "Play the sound of a word",
+        "Practise the tones with the microphone"
+      ],
+      "answer": "Open a word and tap Say it. Listen to the voice first, then tap the microphone and say the word. You get a score and a tip for every character, also for its tone.",
+      "button": "Open my words",
+      "page": "words"
+    },
+    {
+      "id": "pronunciation_score",
+      "title": "A low pronunciation score",
+      "questions": [
+        "Why is my pronunciation score so low?",
+        "It does not understand what I say",
+        "The score for speaking seems wrong",
+        "How can I get better results when I speak?",
+        "I said it right but the app says it is wrong",
+        "Bad grade for speaking"
+      ],
+      "answer": "Record in a quiet room, hold the phone about 20 cm away and say the word once, not too fast. Then read the tip under each character: it tells whether the sound or the tone was different. The check can be wrong too, so compare your recording with the voice.",
+      "button": "Open my words",
+      "page": "words"
+    },
+    {
+      "id": "lips",
+      "title": "Check my lips",
+      "questions": [
+        "Can the app check the shape of my mouth?",
+        "How does the lip check work?",
+        "Why does it use the front camera when I speak?",
+        "How do I have to move my lips?",
+        "What is the drawing of the mouth for?"
+      ],
+      "answer": "On the Say it page, switch on Check my lips too and hold the phone in front of your face. The app then tells you when your lips should be round or closed, for example for ü or b. The pictures stay on your phone, and the score does not change.",
+      "button": "Open my words",
+      "page": "words"
+    },
+    {
+      "id": "write",
+      "title": "Practise writing",
+      "questions": [
+        "How do I practise writing characters?",
+        "How do I draw a character with my finger?",
+        "Where can I learn handwriting?",
+        "I want to write a character",
+        "Train my handwriting"
+      ],
+      "answer": "Open a word and tap Write it. Write on the screen with your finger, in the air in front of the camera, or on paper and take a photo. Then tap Check.",
+      "button": "Open my words",
+      "page": "words"
+    },
+    {
+      "id": "hint",
+      "title": "Hint and trace",
+      "questions": [
+        "I do not know the next stroke",
+        "How do I see the stroke order?",
+        "How do I hide the gray character?",
+        "What is the difference between hint and trace?",
+        "I am stuck while writing a character",
+        "Which stroke comes next?",
+        "Remove the outline of the character"
+      ],
+      "answer": "On the Write it page, Hint shows only the next stroke and where it starts. Show trace puts the whole character in gray under your writing, and Hide trace takes it away. In the lesson, tap the square of a character to see all strokes one after the other.",
+      "button": "Open my words",
+      "page": "words"
+    },
+    {
+      "id": "air",
+      "title": "Write in the air",
+      "questions": [
+        "How do I write in the air?",
+        "How can I write without touching the phone?",
+        "My hand is not found by the camera",
+        "How do I lift the pen with my other hand?",
+        "Write with hand gestures in front of the camera",
+        "The camera does not see my fingers"
+      ],
+      "answer": "On the Write it page choose Air, stand the phone on the desk and show both hands. One index finger is the pen. The other hand is the button: closed, the pen writes; open, it is lifted. The arrows swap the hands. Good light helps.",
+      "button": "Open my words",
+      "page": "words"
+    },
+    {
+      "id": "paper",
+      "title": "Write on paper",
+      "questions": [
+        "Can I write on paper and take a photo?",
+        "How do I check my real handwriting?",
+        "It can not read the photo of my writing",
+        "Can the app look at my notebook?",
+        "Write with a real pen",
+        "Photograph my handwriting"
+      ],
+      "answer": "On the Write it page choose Photo. Write one character large with a dark pen on white paper and hold the phone straight above it. The app checks the size and place of the strokes. It can not see their order in a photo.",
+      "button": "Open my words",
+      "page": "words"
+    },
+    {
+      "id": "writing_feedback",
+      "title": "The red strokes",
+      "questions": [
+        "What do the red strokes mean?",
+        "What do the numbers on my strokes mean?",
+        "How is my writing graded?",
+        "Why does it say that my writing is wrong?",
+        "The app says my stroke is too short or too long",
+        "What is wrong with the character I wrote?"
+      ],
+      "answer": "After Check, a red stroke is one to improve, and the text below says why: order, direction, size or place. A light red stroke is missing. The green numbers show which stroke of the character you wrote. You see at most three tips at a time.",
+      "button": "Open my words",
+      "page": "words"
+    },
+    {
+      "id": "review",
+      "title": "Review words",
+      "questions": [
+        "How does the review work?",
+        "When does a word come back?",
+        "Why do I see the same word again?",
+        "What do Again, Hard, Good and Easy mean?",
+        "Flashcards and repetition",
+        "How many words do I have to repeat today?",
+        "Why is this word here again today?"
+      ],
+      "answer": "On the Today tab, Spaced review shows the words you are about to forget. Think of the meaning and the sound, look at the answer, and say how well you knew it. After Easy a word comes back much later, after Again very soon.",
+      "button": "Start the review",
+      "page": "review"
+    },
+    {
+      "id": "progress",
+      "title": "See my progress",
+      "questions": [
+        "Where can I see my progress?",
+        "How many words have I learned?",
+        "Show my statistics",
+        "Which words are difficult for me?",
+        "Am I getting better?",
+        "My average score and results",
+        "Chart of the week"
+      ],
+      "answer": "The Progress tab shows your words, how many you mastered, your average in writing and speaking, the new words of this week and the words that need more practice.",
+      "button": "Open my progress",
+      "page": "progress"
+    },
+    {
+      "id": "goal",
+      "title": "Daily goal and streak",
+      "questions": [
+        "How do I change my daily goal?",
+        "What is the streak?",
+        "I want to learn more words every day",
+        "How many words a day should I do?",
+        "What is the number with the flame?",
+        "Fewer words a day",
+        "I lost my streak"
+      ],
+      "answer": "You set the daily goal in your profile: how many words you want to practise a day. The streak on the Today tab counts the days in a row on which you saved, reviewed or practised a word.",
+      "button": "Open my profile",
+      "page": "profile"
+    },
+    {
+      "id": "profile",
+      "title": "Change name, level or avatar",
+      "questions": [
+        "How do I change my name?",
+        "How do I change my level?",
+        "How do I pick another avatar?",
+        "Where are the settings?",
+        "Change my picture in the profile",
+        "I am not a beginner anymore"
+      ],
+      "answer": "Tap your avatar at the top right of the Today tab. In the profile you can change your name, avatar, level and daily goal. Do not forget to tap Save.",
+      "button": "Open my profile",
+      "page": "profile"
+    },
+    {
+      "id": "logout",
+      "title": "Log out",
+      "questions": [
+        "How do I log out?",
+        "Sign out of my account",
+        "How do I use another account?",
+        "Someone else wants to use the app on this phone",
+        "Switch to another user"
+      ],
+      "answer": "Open your profile and tap Log out at the bottom. Your words stay saved on the server and are there when you log in again, also on another phone.",
+      "button": "Open my profile",
+      "page": "profile"
+    },
+    {
+      "id": "delete_account",
+      "title": "Delete my account",
+      "questions": [
+        "How do I delete my account?",
+        "Erase all my data",
+        "I want to leave and remove everything",
+        "Close my account for ever"
+      ],
+      "answer": "Open your profile and tap Delete account at the bottom. All your words, photos and results are deleted. This can not be undone.",
+      "button": "Open my profile",
+      "page": "profile"
+    },
+    {
+      "id": "password",
+      "title": "Forgot my password",
+      "questions": [
+        "I forgot my password",
+        "How do I reset my password?",
+        "How do I change my password?",
+        "I can not log in",
+        "My login is not accepted",
+        "I need a new password"
+      ],
+      "answer": "The app can not reset a password by itself yet. Check your user name first. If you still can not log in, the person who runs the server can set a new password for you.",
+      "button": null,
+      "page": null
+    },
+    {
+      "id": "privacy",
+      "title": "My photos and data",
+      "questions": [
+        "What happens to my photos?",
+        "Is my data private?",
+        "Who can see my recordings?",
+        "Is my voice stored?",
+        "What is sent to the internet?",
+        "Can other people see my pictures?"
+      ],
+      "answer": "The photo of an object is looked at on your phone and sent to the server only when you save the word. No other learner can see it. Recordings and photos of your handwriting are checked and not kept; the speech check also uses Microsoft Azure. The tutor is a language model on the internet: it gets your words, results and questions, but not your name.",
+      "button": null,
+      "page": null
+    },
+    {
+      "id": "offline",
+      "title": "No connection to a server",
+      "questions": [
+        "The app can not reach the server",
+        "Nothing loads, it says I am offline",
+        "Does the app work without internet?",
+        "How do I change the server address?",
+        "Connection failed",
+        "The lesson was not loaded",
+        "Server error"
+      ],
+      "answer": "Check the internet connection first. HanziDay has two servers: the cloud server keeps your words, and the AI server makes the lessons and checks your voice. The AI server runs on a computer, so the phone must be able to reach it. You can see and change both addresses under Servers.",
+      "button": "Server addresses",
+      "page": "servers"
+    },
+    {
+      "id": "plan",
+      "title": "The tutor's lesson plan",
+      "questions": [
+        "Where does the lesson plan come from?",
+        "What should I do next?",
+        "How do I get a new plan?",
+        "What are the steps on the Today tab?",
+        "I do not know what to practise now",
+        "I do not like the plan, give me another lesson"
+      ],
+      "answer": "On the Today tab, an AI tutor looks at your words and results and plans the next steps for you. Tap a step to do it. The round arrow makes a new plan.",
+      "button": "Go to Today",
+      "page": "today"
+    },
+    {
+      "id": "tutor",
+      "title": "Questions about Chinese",
+      "questions": [
+        "What does this Chinese word mean?",
+        "Explain a grammar rule",
+        "How do I say something in Chinese?",
+        "What is the difference between two characters?",
+        "How does the third tone work?",
+        "Make a Chinese sentence for me",
+        "Translate a word into Chinese",
+        "When do I use this particle?",
+        "Why does Chinese have measure words?",
+        "What is the Chinese word for something?"
+      ],
+      "answer": "I only know the app. Your tutor answers questions about Chinese: words, sentences, grammar and tones.",
+      "button": "Ask the tutor",
+      "page": "tutor"
+    }
+  ],
+  "not_in_the_app": [
+    "How much does the app cost?",
+    "Is there a dark mode?",
+    "Does it run on an iPhone or a computer?",
+    "Can I learn another language?",
+    "Can I play with friends?",
+    "Tell me a joke",
+    "What is the weather like?",
+    "Solve a math problem",
+    "Recommend a restaurant or a recipe",
+    "Who are you?",
+    "Change the size of the text",
+    "What happened in the news?"
+  ]
+}

@@ -1,4 +1,4 @@
-# Continuous deployment of the cloud server to the Azure VM (as in Mini
+# Continuous deployment of the cloud server and the help bot to the Azure VM (as in Mini
 # Project 4): after a release, the self-hosted runner on the VM builds the new
 # image and replaces the container. The data volume stays.
 #
@@ -45,18 +45,22 @@ jobs:
         run: |
           echo "APP_VERSION=$(cat ../VERSION)" >> "$GITHUB_ENV"
           export APP_VERSION="$(cat ../VERSION)"
+          bash ../help-bot/build.sh "hanziday-help:$APP_VERSION"
           docker compose up -d --build
 
       - name: Health check
         run: |
-          for i in $(seq 1 30); do
-            if curl -fs http://localhost:8000/ | grep "\"$APP_VERSION\""; then
+          for i in $(seq 1 60); do
+            if curl -fs http://localhost:8000/ | grep "\"$APP_VERSION\"" &&
+              docker exec hanziday-cloud python -c "from urllib.request import urlopen; \
+                assert b'READY' in urlopen('http://help:5000/health-check').read()" \
+                2> /dev/null; then
               echo "## Deployed version $APP_VERSION" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             sleep 1
           done
-          docker compose logs web
+          docker compose logs web help
           exit 1
 
       # Every release has its own tag, so -a: all that no container uses.

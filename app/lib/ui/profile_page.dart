@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../state/app_state.dart';
 import 'auth_page.dart';
+import 'help_page.dart';
 import 'servers_dialog.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -93,6 +94,11 @@ class _ProfilePageState extends State<ProfilePage> {
             child: const Text('Save'),
           ),
           const Divider(height: 40),
+          ListTile(
+            leading: const Icon(Icons.help_outline),
+            title: const Text('Help'),
+            onTap: () => openPage(context, const HelpPage()),
+          ),
           ListTile(
             leading: const Icon(Icons.dns_outlined),
             title: const Text('Servers'),

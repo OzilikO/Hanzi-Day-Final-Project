@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -104,6 +105,10 @@ class FakeServers {
 
   /// The status of the tutor's answers: 200, or an error like 503.
   int tutorStatus = 200;
+
+  /// The ids of the topics that the help bot finds.
+  ({String? answer, List<String> others}) help = (answer: null, others: []);
+  int helpStatus = 200;
   List<Map<String, dynamic>> steps = [];
   final Map<String, dynamic> profile = {
     'username': 'ozan',
@@ -231,6 +236,20 @@ class FakeServers {
                 'reply': '你好 (nǐ hǎo) means hello.',
               })
             : json({'error': 'The tutor chat is off.'}, tutorStatus);
+      case 'POST /api/help':
+        final topics = {
+          for (final topic
+              in (jsonDecode(File('assets/help.json').readAsStringSync())
+                      as Map)['topics']
+                  as List)
+            (topic as Map)['id']: topic,
+        };
+        return helpStatus == 200
+            ? json({
+                'answer': topics[help.answer],
+                'others': [for (final id in help.others) topics[id]],
+              })
+            : json({'error': 'The help bot does not answer now.'}, helpStatus);
       case 'POST /api/pronunciation':
         return json({
           'word': '苹果',

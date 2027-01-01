@@ -10,6 +10,7 @@ on:
       - "app/**"
       - "phone-benchmark/**"
       - "ai-server/recognition/coco_words.json"
+      - "help-bot/help.json"
       - ".github/workflows/ci_app.yaml"
   push:
     branches: [main]
@@ -17,6 +18,7 @@ on:
       - "app/**"
       - "phone-benchmark/**"
       - "ai-server/recognition/coco_words.json"
+      - "help-bot/help.json"
       - ".github/workflows/ci_app.yaml"
 
 permissions:

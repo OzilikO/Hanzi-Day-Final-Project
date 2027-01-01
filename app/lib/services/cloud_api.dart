@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../models/help.dart';
 import '../models/profile.dart';
 import '../models/results.dart';
 import '../models/word.dart';
@@ -57,6 +58,18 @@ class CloudApi extends ApiClient {
       Profile.fromJson(
         ApiClient.decode(await json('PATCH', '/api/me', body: changes)),
       );
+
+  /// A question about the app, for the help bot.
+  Future<HelpAnswer> askHelp(String question) async => HelpAnswer.fromJson(
+    ApiClient.decode(
+      await json(
+        'POST',
+        '/api/help',
+        body: {'question': question},
+        timeout: const Duration(seconds: 20),
+      ),
+    ),
+  );
 
   Future<List<SavedWord>> words() async =>
       _words(ApiClient.decode<List>(await json('GET', '/api/words')));

@@ -405,3 +405,38 @@ answer in `docs/tutor-answers.md`.
   with another one".
 - Limits: some of the characters were also used to choose the numbers of the method; no
   photo of a real learner was measured yet.
+
+## 12. The help bot (2027-01-01)
+
+- Job: answer questions about the app and open the right page. 24 help texts with
+  example questions, written by hand (`help-bot/help.json`).
+- Two ways: a model that writes answers, or one that finds the right text. A small
+  writing model (SmolLM2-360M) invented functions that the app does not have. So the
+  bot only finds texts, and says "I do not know that" when none fits.
+- Five ready-made models to find the text, on 93 questions, before more example questions
+  were added. No training.
+
+| Model (Hugging Face) | First text right | In the first 3 |
+|---|---|---|
+| comparing words only, no model | 38% | |
+| **all-MiniLM-L6-v2** | 75% | 92% |
+| bge-small-en-v1.5 | 76% | 90% |
+| gte-small | 75% | 92% |
+| bge-base-en-v1.5 | 76% | 91% |
+| all-mpnet-base-v2 | 78% | 95% |
+
+- The models are nearly equal. MiniLM is the smallest and needs 3 ms for a question on my
+  computer (mpnet 19 ms), which matters on a virtual machine with 2 processors.
+- Because the third guess is often the right one, the app also shows "Or did you mean".
+
+| The finished bot | First questions | New questions |
+|---|---|---|
+| right answer | 66 of 74 | 45 of 55 |
+| right answer given or offered | 72 of 74 | 54 of 55 |
+| wrong answer | 3 | 6 |
+| not about the app: says that it does not know | 11 of 12 | 8 of 8 |
+
+- Limits: I wrote both the help texts and the test questions, and the limit for "I do not
+  know" was chosen with them. Real learners will ask differently. English only.
+- Packed with Cog (Week 6) and run beside Django on the same virtual machine. The app
+  shows the topics without the bot, so help also works without internet.

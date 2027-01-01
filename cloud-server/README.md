@@ -8,6 +8,7 @@ run on the other server ([`ai-server/`](../ai-server)).
 |---|---|
 | `accounts` | sign up, log in, log out, profile (name, level, avatar, daily goal), delete account |
 | `learning` | saved words and photos, spaced review, practice results, progress |
+| `helpbot` | passes questions about the app on to the [`help-bot/`](../help-bot) |
 
 Reviews are planned by [FSRS](https://github.com/open-spaced-repetition/py-fsrs),
 the ready-made scheduler that Anki uses.
@@ -33,6 +34,7 @@ answered with 404.
 | `GET` | `/api/reviews` | The words to review now, with the next date for each button |
 | `POST` | `/api/words/<id>/review` | `rating`: `again`, `hard`, `good` or `easy` |
 | `GET` | `/api/progress` | Streak, week, averages, hardest words, and what the user photographs most |
+| `POST` | `/api/help` | `question` → `answer` (a help text, or null) and `others` (similar ones); 503 when the help bot does not run |
 
 `/admin/` is Django's admin site (`python manage.py createsuperuser`).
 
@@ -42,7 +44,8 @@ answered with 404.
 powershell -ExecutionPolicy Bypass -File .\run.ps1
 ```
 
-It prints the address to enter in the app. Tests:
+It prints the address to enter in the app. For the help bot, also start
+`..\help-bot\run.ps1`; its address is in `HELP_URL`. Tests:
 
 ```powershell
 .venv\Scripts\python.exe manage.py test --settings hanziday.test_settings
@@ -58,8 +61,9 @@ It prints the address to enter in the app. Tests:
 
 ## Deploy to the Azure VM
 
-`compose.yaml` starts Django and [Caddy](https://caddyserver.com), which gets a
-free HTTPS certificate, so passwords are never sent as plain text. As in Mini
+`compose.yaml` starts Django, the help bot (only Django can reach it) and
+[Caddy](https://caddyserver.com), which gets a free HTTPS certificate, so passwords are
+never sent as plain text. As in Mini
 Project 4, a runner on the VM deploys every release
 (`.github/workflows/cd_cloud_server.yaml`). Set up once:
 

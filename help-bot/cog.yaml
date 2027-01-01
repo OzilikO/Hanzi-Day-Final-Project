@@ -1,0 +1,7 @@
+# https://cog.run/yaml - built in CI and on the virtual machine:
+#   python model.py && cog build -t hanziday-help
+build:
+  gpu: false
+  python_version: "3.12"
+  python_requirements: requirements.txt
+run: "run.py:Runner"

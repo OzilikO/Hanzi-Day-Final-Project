@@ -4,7 +4,7 @@ Flutter app (Android). It needs both servers:
 
 | Server | Default address | What the app uses it for |
 |---|---|---|
-| [`cloud-server/`](../cloud-server) (Django) | `https://hanziday.belgiumcentral.cloudapp.azure.com` | account, profile, words, reviews, progress |
+| [`cloud-server/`](../cloud-server) (Django) | `https://hanziday.belgiumcentral.cloudapp.azure.com` | account, profile, words, reviews, progress, questions about the app |
 | [`ai-server/`](../ai-server) (Flask) | `http://192.168.1.39:5000` | lesson, voice, pronunciation, tutor (and photo → word as a backup) |
 
 Four ready-made models run on the phone itself. Each is downloaded the first time,
@@ -50,6 +50,13 @@ far they are pushed forward; the page draws them as a mouth. With the recording 
 app sends only numbers: time, pucker, width and gap for every picture. The AI server
 knows which sounds need round or closed lips and answers with a tip
 (`ai-server/pronunciation/lips.py`). The tips do not change the score.
+
+### Help
+
+The question mark on *Today*, in the profile and on the login page. Topics are in
+`assets/help.json` (a copy of `help-bot/help.json`) and work without internet. A typed
+question goes to the help bot. An answer has a button that opens the right page;
+questions about Chinese go on to the tutor.
 
 ## Screens
 

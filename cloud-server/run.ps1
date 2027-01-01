@@ -7,6 +7,8 @@ if (-not (Test-Path .venv)) {
     .venv\Scripts\python.exe -m pip install --no-cache-dir -r requirements.txt
 }
 $env:DJANGO_DEBUG = "1"
+# The help bot on this computer: help-bot\run.ps1
+if (-not $env:HELP_URL) { $env:HELP_URL = "http://127.0.0.1:5001" }
 .venv\Scripts\python.exe manage.py migrate --noinput
 Get-NetIPAddress -AddressFamily IPv4 |
     Where-Object { $_.IPAddress -like "192.168.*" -or $_.IPAddress -like "10.*" } |

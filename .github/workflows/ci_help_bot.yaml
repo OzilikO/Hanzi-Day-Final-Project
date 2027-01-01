@@ -1,0 +1,57 @@
+# Checks of the help bot: lint, the answers of the real model (90 MB) to the test
+# questions, and the Cog container (Week 6). Runs only when help-bot/ changes.
+name: CI Help Bot
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["help-bot/**", ".github/workflows/ci_help_bot.yaml"]
+  push:
+    branches: [main]
+    paths: ["help-bot/**", ".github/workflows/ci_help_bot.yaml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: help-bot
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: help-bot/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -v
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with Cog
+        run: bash build.sh hanziday-help:ci
+      - name: Ask a question
+        run: |
+          docker run -d --name help -p 5001:5000 hanziday-help:ci
+          for i in $(seq 1 60); do
+            curl -fs http://localhost:5001/health-check | grep '"READY"' && break
+            sleep 1
+          done
+          curl -fsS http://localhost:5001/predictions \
+            -H "Content-Type: application/json" \
+            -d '{"input": {"question": "sign out of the app"}}' | tee answer.json
+          grep '"id": *"logout"' answer.json
+      - name: Size and memory
+        if: always()
+        run: |
+          docker images hanziday-help:ci
+          docker stats --no-stream help
+          docker logs help

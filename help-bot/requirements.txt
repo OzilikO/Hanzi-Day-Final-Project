@@ -1,0 +1,4 @@
+# No PyTorch: ONNX Runtime needs a tenth of the space and memory.
+numpy==2.6.0
+onnxruntime==1.32.0
+tokenizers==0.23.3

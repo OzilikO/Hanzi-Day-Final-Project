@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../state/app_state.dart';
 import 'capture.dart';
+import 'help_page.dart';
 import 'profile_page.dart';
 import 'review_page.dart';
 import 'theme.dart';
@@ -40,7 +41,12 @@ class TodayTab extends StatelessWidget {
               color: HanziColors.amber,
             ),
             Text(progress.streak == 1 ? '1 day' : '${progress.streak} days'),
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
+            IconButton(
+              onPressed: () => openPage(context, const HelpPage()),
+              tooltip: 'Help',
+              icon: const Icon(Icons.help_outline),
+            ),
             IconButton(
               onPressed: () => openPage(context, const ProfilePage()),
               tooltip: 'Profile',

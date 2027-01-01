@@ -1,0 +1,255 @@
+{
+  "first": {
+    "start": [
+      "what is this app for",
+      "I am new here, where do I begin?",
+      "how does this thing work"
+    ],
+    "capture": [
+      "I want to put my cup into the app",
+      "where is the camera button",
+      "how can I put a new object in my collection?",
+      "upload an existing picture"
+    ],
+    "wrong_word": [
+      "my picture was recognised as something else",
+      "the translation is not right",
+      "it says cup but it is a bottle",
+      "can I enter the word by hand",
+      "it finds nothing in the picture"
+    ],
+    "words": [
+      "where did my vocabulary go",
+      "I want to look at a word from last week again",
+      "is there a list of everything I saved"
+    ],
+    "delete_word": [
+      "get rid of a word I do not need",
+      "throw away one entry"
+    ],
+    "say": [
+      "my accent is bad, can the app help?",
+      "I want to speak",
+      "where is the microphone",
+      "can I listen to how it sounds",
+      "practice the four tones"
+    ],
+    "pronunciation_score": [
+      "I said it right but got a bad grade",
+      "why only 40 points when I talk",
+      "the speech check never understands me"
+    ],
+    "lips": [
+      "is there something for my mouth shape",
+      "why does it want to see my face",
+      "do I have to round my lips for ü"
+    ],
+    "write": [
+      "how to practise drawing characters",
+      "I want to write 杯",
+      "where do I train my handwriting"
+    ],
+    "hint": [
+      "I am stuck in the middle of a character",
+      "which stroke comes now",
+      "make the outline disappear",
+      "in which order do I draw the lines"
+    ],
+    "air": [
+      "can I use hand gestures",
+      "writing with my finger in front of the camera"
+    ],
+    "paper": [
+      "I wrote it with a pen, can you check it?",
+      "scan my exercise book"
+    ],
+    "writing_feedback": [
+      "why are some lines red",
+      "what are the little green circles with numbers",
+      "it says my stroke is too short, what now"
+    ],
+    "review": [
+      "why do I see cup again today",
+      "how many words should I repeat now?",
+      "flashcards",
+      "what happens when I press easy"
+    ],
+    "progress": [
+      "how many characters do I know by now",
+      "chart of my week"
+    ],
+    "goal": [
+      "I want 10 words per day instead of 5",
+      "what is the number with the fire icon",
+      "set a target for each day"
+    ],
+    "profile": [
+      "I picked beginner but I am better than that",
+      "use a different picture for me",
+      "I spelled my name wrong"
+    ],
+    "logout": [
+      "sign out",
+      "my sister wants to use the app on my phone"
+    ],
+    "delete_account": [
+      "remove all my data",
+      "close my account for good"
+    ],
+    "password": [
+      "lost my password",
+      "it does not accept my login"
+    ],
+    "privacy": [
+      "do you keep my voice",
+      "are my pictures public",
+      "what do you send to the internet"
+    ],
+    "offline": [
+      "it is offline, nothing loads",
+      "the lesson can not be loaded",
+      "what is the address of the server"
+    ],
+    "plan": [
+      "who makes the steps for today",
+      "I do not like this plan, give me another"
+    ],
+    "tutor": [
+      "what is the difference between 二 and 两",
+      "where can I get help with grammar",
+      "when do I use 了",
+      "what is the word for window",
+      "how do you say good morning in chinese",
+      "why is there a measure word"
+    ],
+    "": [
+      "does it work on iPhone?",
+      "can I change the app to dark mode?",
+      "what is the weather in Izmir?",
+      "who won the match yesterday",
+      "can I learn Japanese too?",
+      "book a flight to Beijing",
+      "how old are you",
+      "write my homework for me",
+      "what is 17 times 23",
+      "can I play against my friends?",
+      "asdfgh",
+      "give me a recipe for dumplings"
+    ]
+  },
+  "fresh": {
+    "start": [
+      "first time here, what now?",
+      "what is the idea of this app"
+    ],
+    "capture": [
+      "photograph my desk lamp",
+      "I found something cool, how do I get its Chinese name?",
+      "add vocabulary from a picture I already have"
+    ],
+    "wrong_word": [
+      "this is not a chair!",
+      "change the label of my photo",
+      "it guessed a wrong thing"
+    ],
+    "words": [
+      "show me everything I collected",
+      "look up a word I added before"
+    ],
+    "delete_word": [
+      "I added one by mistake, take it out",
+      "erase a vocabulary item"
+    ],
+    "say": [
+      "test how I pronounce",
+      "play the audio of a word",
+      "am I saying the tone correctly?"
+    ],
+    "pronunciation_score": [
+      "my speaking result is bad although I said it well",
+      "it always marks my tone as wrong"
+    ],
+    "lips": [
+      "what is the mouth drawing for",
+      "how should I move my mouth"
+    ],
+    "write": [
+      "I want to train writing",
+      "let me write the characters of my word"
+    ],
+    "hint": [
+      "I forgot how this character continues",
+      "turn off the gray shape",
+      "show me one stroke"
+    ],
+    "air": [
+      "my fist is not recognised when I write",
+      "draw with hands in the air"
+    ],
+    "paper": [
+      "can I use a real pen",
+      "check the characters in my notebook with the camera"
+    ],
+    "writing_feedback": [
+      "a stroke turned red after checking",
+      "what do I have to fix in my character"
+    ],
+    "review": [
+      "what should I repeat today",
+      "why does this word keep coming back",
+      "how does spaced repetition work here"
+    ],
+    "progress": [
+      "see my results",
+      "average score of my speaking and writing"
+    ],
+    "goal": [
+      "five words a day is too much for me",
+      "why did my streak go back to zero"
+    ],
+    "profile": [
+      "switch to advanced level",
+      "change the panda"
+    ],
+    "logout": [
+      "switch user",
+      "how do I leave my account on this phone"
+    ],
+    "delete_account": [
+      "wipe my profile and words",
+      "I don't want my account anymore"
+    ],
+    "password": [
+      "I can't remember my login",
+      "new password please"
+    ],
+    "privacy": [
+      "is my recording saved somewhere",
+      "does someone else see my photos"
+    ],
+    "offline": [
+      "why can't it connect",
+      "no internet on the plane, can I still learn?"
+    ],
+    "plan": [
+      "what are these recommended steps",
+      "make a different lesson for today"
+    ],
+    "tutor": [
+      "translate umbrella",
+      "when do I use 吗",
+      "explain the second tone",
+      "difference between 买 and 卖"
+    ],
+    "": [
+      "is there a premium version",
+      "sing me a song",
+      "what time is it",
+      "is there a version for Windows",
+      "can I change the font size",
+      "do you like cats",
+      "how do I cook rice",
+      "recommend a movie"
+    ]
+  }
+}
