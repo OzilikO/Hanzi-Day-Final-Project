@@ -7,7 +7,7 @@ Flutter app (Android). It needs both servers:
 | [`cloud-server/`](../cloud-server) (Django) | `http://192.168.1.39:8000` | account, profile, words, reviews, progress |
 | [`ai-server/`](../ai-server) (Flask) | `http://192.168.1.39:5000` | lesson, voice, pronunciation, tutor (and photo → word as a backup) |
 
-Three ready-made models run on the phone itself. Each is downloaded the first time,
+Four ready-made models run on the phone itself. Each is downloaded the first time,
 so that needs internet once:
 
 - **Photo → word**: RT-DETRv2 (Hugging Face, 41 MB) with ONNX Runtime, about half
@@ -17,6 +17,7 @@ so that needs internet once:
 - **Handwriting**: Google ML Kit digital ink.
 - **Hands**: MediaPipe's gesture recognizer (8 MB) on the front camera, for
   writing in the air. The pictures are not stored or sent.
+- **Lips**: MediaPipe's face model (4 MB) on the front camera, for *Say it*.
 
 ### Writing in the air
 
@@ -24,10 +25,18 @@ so that needs internet once:
 index finger of one hand is the pen. The other hand is the button: closed, the pen
 is down; open, it is up. The arrows button swaps the hands.
 
-`HandCamera.kt` only reports the 21 points and the gesture of each hand;
+`HandFinder.kt` only reports the 21 points and the gesture of each hand;
 `lib/services/air_pen.dart` decides which hand is which, when the pen is down, and
 smooths the line (1 euro filter). The handwriting model then reads the strokes like
 those from the screen.
+
+### The lip check
+
+*Say it* → *Check my lips too*. `LipFinder.kt` reports the points of the lips and how
+far they are pushed forward; the page draws them as a mouth. With the recording the
+app sends only numbers: time, pucker, width and gap for every picture. The AI server
+knows which sounds need round or closed lips and answers with a tip
+(`ai-server/pronunciation/lips.py`). The tips do not change the score.
 
 ## Screens
 

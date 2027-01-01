@@ -230,5 +230,46 @@ answer in `docs/tutor-answers.md`.
   model saw both hands in all 489 pictures; the app found the right number of
   strokes (2, 2, 4), on average within 1% of the square's width of the true line.
   This is an easy case: clean background, no blur, always the same hand shape.
+- First try with real hands on a Galaxy S23 FE (2027-01-01): 20 to 30 pictures per
+  second, the line follows the finger, little delay, and the handwriting model read
+  人. Problem: the button hand is recognized well only when its palm side points at
+  the camera; at an angle, open and closed are mixed up.
 - Still to measure with a real hand: the same ten characters on the screen and in the
   air, how many the handwriting model reads correctly.
+
+## 9. Lip check (2027-01-01)
+
+- Model: MediaPipe's face landmarker, ready-made, on the phone. It gives 478 points
+  and 52 face shapes; used are "mouthPucker", the width of the mouth and the gap
+  between the lips. Width and gap are divided by the distance of the eyes.
+- Method: two videos of native speakers. The phonetic speech model of the tone check
+  finds every sound and its time, the face model the lips at that time
+  (`ai-server/evaluate_lips.py`). So the limits come from measurements.
+- What can be seen: round lips (u, ü, o, ou, ong ...) and closed lips (b, p, m). What
+  cannot: wide open lips for a and spread lips for i look like other vowels in fluent
+  speech, so the app says nothing about them.
+
+| | Tao (425 syllables) | Ying (835 syllables) |
+|---|---|---|
+| round lips accepted | 124/130 (95%) | 194/235 (83%) |
+| not round found, all other syllables | 171/284 (60%) | 399/600 (66%) |
+| not round found, no round syllable next to it | 103/125 (82%) | 263/325 (81%) |
+| closed lips accepted | 44/46 (96%) | 67/67 (100%) |
+| not closed found, no b, p, m next to it | 220/288 (76%) | 422/638 (66%) |
+
+- "Not round found" uses syllables without such a sound as learners who do not move
+  their lips. In fluent speech the lips are often still round from the last sound or
+  already for the next one; single words in the app have fewer such neighbours.
+- The limits were chosen with the same two videos, so new speakers can be worse. Not
+  yet tested: learners with real mistakes.
+- Time matters: the sound of Ying's video is about 0.12 s late. Without correcting
+  that, only 77% of the round lips were accepted in an earlier run, against 84% with
+  it. In the app the start of the sound is calculated from the end of the recording
+  and its length, because the microphone starts with a delay.
+- The result is a hint next to the score, not a part of it.
+- Related work: the lips of Mandarin [u] and [y] are both round but differ in width
+  (ICPhS 2023, https://guarant.cz/icphs2023/703.pdf).
+- Videos, both CC BY-SA 4.0, Wikimedia Commons, not in this repository:
+  "WIKITONGUES- Tao speaking Yunnan Mandarin with Thai and Taiwanese accent"
+  (Wikitongues, Teddy Nee) and "WIKITONGUES- Ying speaking Henan Chinese"
+  (Wikitongues, Ying Li). Both speak with a regional accent.

@@ -10,6 +10,7 @@ import '../services/cloud_api.dart';
 import '../services/device_store.dart';
 import '../services/hands.dart';
 import '../services/handwriting.dart';
+import '../services/lips.dart';
 import '../services/photo_model.dart';
 import '../services/voice.dart';
 
@@ -25,6 +26,7 @@ class AppState extends ChangeNotifier {
     required this.handwriting,
     required this.photoModel,
     required this.handCamera,
+    required this.lipCamera,
   });
 
   final DeviceStore store;
@@ -34,6 +36,10 @@ class AppState extends ChangeNotifier {
   final HandwritingRecognizer handwriting;
   final PhotoModel photoModel;
   final HandCamera handCamera;
+  final LipCamera lipCamera;
+
+  /// The learner wants the lips checked too, until the app is closed.
+  bool watchLips = false;
 
   Session session = Session.loading;
   Profile? profile;

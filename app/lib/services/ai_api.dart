@@ -75,10 +75,12 @@ class AiApi extends ApiClient {
 
   Future<PronunciationResult> checkPronunciation(
     String word,
-    Uint8List wav,
-  ) async {
+    Uint8List wav, {
+    String? lips, // see LipTrack.toJson
+  }) async {
     final request = http.MultipartRequest('POST', url('/api/pronunciation'))
       ..fields['word'] = word
+      ..fields.addAll({'lips': ?lips})
       ..files.add(
         http.MultipartFile.fromBytes('audio', wav, filename: 'recording.wav'),
       );

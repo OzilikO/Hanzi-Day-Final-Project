@@ -153,6 +153,7 @@ def grade(
             syllable, sounds[i], scores[i], heard.ipa, seconds, pitch
         )
         _add_score(result, accuracy)
+        result["time"] = _time(scores[i])
         results.append(result)
 
     text = "".join(c for c in heard.characters.text() if is_han(c))
@@ -303,6 +304,13 @@ def _pitch_curve(samples: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     voiced = f0[~np.isnan(f0)]
     reference = float(np.median(voiced)) if len(voiced) else np.nan
     return times, median_smooth(to_semitones(f0, reference))
+
+
+def _time(scored: SyllableScore) -> dict:
+    """When the syllable was said, in seconds, to find its lips."""
+    final = scored.final
+    start = scored.initial.start if scored.initial else final.start
+    return {"start": start, "vowel": final.start, "end": final.end}
 
 
 def _window(scored: SyllableScore, azure: dict | None) -> tuple[float, float]:

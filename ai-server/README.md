@@ -28,6 +28,7 @@ local network (`http://192.168.x.x:5000`), like Backend server 1 of Mini Project
 | `POST` | `/api/pronunciation` | Recording in the multipart field `audio` + the word in `word` → score and feedback |
 | `GET` | `/api/speak?word=苹果` | A native voice saying the word (WAV), for the "listen" button; `&tones=21` says it with those tones (a deliberate mistake) |
 | `GET` | `/api/word?word=老师` | Pinyin and the tones to say (after tone sandhi) |
+| | … with the field `lips` | Also tips for the lips, see below |
 | `GET` | `/demo` | A web page to try the pronunciation check from the browser |
 | `GET` | `/session` | Recording session: 50 cards a native speaker reads to build a test set |
 | `GET` | `/api/recordings/<name>` | One saved recording (only on the server's computer) |
@@ -167,6 +168,22 @@ The key is kept in `ai-server/.env`, which git ignores. Copy `.env.example` to
 Endpoint). The Free F0 tier gives 5 audio hours a month. Without a key the
 server still starts: the speech models grade alone and only the native voice is
 off. The tests never call Azure: they use saved Azure answers.
+
+### Lips
+
+The field `lips` has what the phone's face model saw, no pictures:
+
+```json
+{"resting_width": 0.58, "pictures": [[0.033, 0.01, 0.57, 0.02], "..."]}
+```
+
+Every row is one camera picture: seconds from the start of the recording, pucker (0-1),
+width of the mouth and gap between the lips (both divided by the distance of the eyes).
+Every syllable of the answer then has `lips`, a list with `shape` (`round` or `closed`),
+`ok` (`null`: not in the picture), `at` (seconds) and a `tip`. The score stays the same.
+
+`python evaluate_lips.py video.webm` tests the rules with a video of a native speaker
+(needs `pip install av` and MediaPipe's `face_landmarker.task` in `models/`).
 
 ### Saving attempts to build a test set
 
@@ -397,6 +414,7 @@ pronunciation/
   pitch.py                  voice pitch with Praat, semitones
   tones.py                  tone shapes, probabilities and feedback rules
   azure.py                  Azure pronunciation assessment and voice (REST)
+  lips.py                   are the lips round or closed when they should be?
   audio.py                  reads the upload, makes 16 kHz WAV for Azure
   grader.py                 first version: Azure and the pitch rules (fallback)
   attempts.py               saving and loading practice attempts (test set)

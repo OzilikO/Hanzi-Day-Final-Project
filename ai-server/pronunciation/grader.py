@@ -132,11 +132,13 @@ def grade(word: str, samples: np.ndarray, assessment: dict) -> dict:
         start = azure["offset"] / TICKS_PER_SECOND
         end = start + azure["duration"] / TICKS_PER_SECOND
         piece = semitones[(times >= start) & (times < end)]
-        results.append(
-            _grade_syllable(
-                syllable, azure["accuracy"], piece, alone, first=not results
-            )
+        result = _grade_syllable(
+            syllable, azure["accuracy"], piece, alone, first=not results
         )
+        # Azure gives no time for the vowel: about a third is the consonant.
+        vowel = start + 0.3 * (end - start)
+        result["time"] = {"start": start, "vowel": vowel, "end": end}
+        results.append(result)
 
     overall = round(float(np.mean([r["score"] for r in results])))
     best = assessment["NBest"][0]
@@ -226,6 +228,7 @@ def base_result(syllable: Syllable) -> dict:
         "target_tone": syllable.tone,
         "surface_tone": syllable.surface_tone,
         "sandhi": sandhi_hint(syllable),
+        "time": None,
         "f0_norm": [],
         "target_norm": [],
     }

@@ -13,6 +13,8 @@ local IP address (http://192.168.x.x:5000):
                              (form field "word") -> score and tone feedback, by
                              three speech models and Azure (or, without the
                              models, by Azure and pitch rules)
+                             optional: lips={...}, numbers of the lips from the
+                             phone's camera -> tips for the lips
                              optional: save=1, said="3 4", note="..." keeps
                              the attempt in recordings/ for testing
     GET  /api/word?word=老师 -> pinyin and the tones to say (after tone sandhi)
@@ -59,6 +61,7 @@ from pronunciation.audio import BadAudio, load_audio, to_wav
 from pronunciation.azure import AzureAssessor, AzureError
 from pronunciation.ensemble import Listener
 from pronunciation.grader import NoSpeech
+from pronunciation.lips import BadLips, LipTrack, add_lips
 from pronunciation.session import Task, load_tasks, recordings_zip, sapi_phonemes
 from pronunciation.syllables import syllables_for
 from recognition.base import Recognizer
@@ -323,6 +326,11 @@ def create_app(
             samples = load_audio(upload.read())
         except BadAudio as exception:
             return error(str(exception), 400)
+        lips = request.form.get("lips")
+        try:
+            lips = LipTrack.from_json(lips) if lips else None
+        except BadLips as exception:
+            return error(str(exception), 400)
 
         start = time.perf_counter()
         try:
@@ -339,6 +347,8 @@ def create_app(
         except RuntimeError as exception:  # e.g. the graphics card is full
             logger.error("The speech models failed: %s", exception)
             return error("The pronunciation check failed. Try again.", 503)
+        if lips:
+            add_lips(result, lips)
         analysis_ms = (time.perf_counter() - start) * 1000
 
         logger.info(

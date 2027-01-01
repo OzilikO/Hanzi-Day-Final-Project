@@ -75,7 +75,7 @@ abstract class HandCamera {
 }
 
 /// MediaPipe's ready-made gesture recognizer on the front camera. The Android
-/// side runs it: HandCamera.kt. The pictures are not stored or sent anywhere.
+/// side runs it: FrontCamera.kt and HandFinder.kt. The pictures are not stored or sent anywhere.
 class MediaPipeHands implements HandCamera {
   static const channel = EventChannel('hanziday/hands');
   static const file = ModelFile(

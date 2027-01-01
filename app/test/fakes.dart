@@ -10,6 +10,7 @@ import 'package:hanziday/services/device_store.dart';
 import 'package:hanziday/models/word.dart';
 import 'package:hanziday/services/hands.dart';
 import 'package:hanziday/services/handwriting.dart';
+import 'package:hanziday/services/lips.dart';
 import 'package:hanziday/services/photo_model.dart';
 import 'package:hanziday/services/voice.dart';
 import 'package:hanziday/state/app_state.dart';
@@ -43,12 +44,13 @@ class FakeStore implements DeviceStore {
 class FakeVoice implements Voice {
   bool allowed = true;
   final List<Uint8List> played = [];
+  Uint8List recording = Uint8List(44 + 32 * 2000); // two seconds
 
   @override
   Future<bool> startRecording() async => allowed;
 
   @override
-  Future<Uint8List?> stopRecording() async => Uint8List.fromList([1, 2, 3]);
+  Future<Uint8List?> stopRecording() async => recording;
 
   @override
   Future<void> play(Uint8List wav) async => played.add(wav);
@@ -73,6 +75,14 @@ class FakeHandCamera implements HandCamera {
 
   @override
   Stream<HandsPicture> watch({void Function(double part)? onDownload}) =>
+      pictures.stream;
+}
+
+class FakeLipCamera implements LipCamera {
+  final pictures = StreamController<Lips?>.broadcast(sync: true);
+
+  @override
+  Stream<Lips?> watch({void Function(double part)? onDownload}) =>
       pictures.stream;
 }
 
@@ -105,6 +115,7 @@ class FakeServers {
   };
   List<Map<String, dynamic>> words = [];
   List<Map<String, dynamic>> guesses = [];
+  List<Map<String, dynamic>>? lipResults; // for the last syllable
 
   late final client = MockClient(_answer);
 
@@ -228,6 +239,7 @@ class FakeServers {
               'score': 61,
               'status': 'warn',
               'feedback': 'tone 3 too flat.',
+              'lips': ?lipResults,
             },
           ],
         });
@@ -288,6 +300,7 @@ class TestApp {
       handwriting: handwriting,
       photoModel: photoModel,
       handCamera: handCamera,
+      lipCamera: lipCamera,
     );
   }
 
@@ -297,6 +310,7 @@ class TestApp {
   final handwriting = FakeHandwriting();
   final photoModel = FakePhotoModel();
   final handCamera = FakeHandCamera();
+  final lipCamera = FakeLipCamera();
   late final AppState state;
 
   /// Start on a small phone (360 x 640), where layouts overflow first.

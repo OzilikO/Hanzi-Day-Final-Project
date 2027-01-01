@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -330,9 +331,11 @@ class FeedbackBox extends StatelessWidget {
     required this.status,
     required this.title,
     required this.text,
+    this.picture,
   });
 
   final String status; // good, warn, fail
+  final Widget? picture; // instead of the icon
   final String title;
   final String text;
 
@@ -354,7 +357,7 @@ class FeedbackBox extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: color),
+          picture ?? Icon(icon, size: 20, color: color),
           const SizedBox(width: 8),
           Expanded(
             child: Text.rich(
@@ -396,3 +399,19 @@ Future<bool> tryOrTell(
 
 Future<T?> openPage<T>(BuildContext context, Widget page) =>
     Navigator.of(context).push<T>(MaterialPageRoute(builder: (_) => page));
+
+/// Why the front camera gives nothing. [use]: what needs it, e.g. "The lip
+/// check"; [model]: the file that is downloaded for it.
+String cameraProblem(
+  Object error, {
+  required String use,
+  required String model,
+}) => switch (error) {
+  PlatformException(code: 'camera_denied') =>
+    '$use needs the camera. Allow it for HanziDay in the phone’s settings. '
+        'Pictures are not stored or sent.',
+  PlatformException() => 'The camera could not be opened.',
+  _ =>
+    'The $model is not ready. It is downloaded the first time, so check the '
+        'internet connection.',
+};

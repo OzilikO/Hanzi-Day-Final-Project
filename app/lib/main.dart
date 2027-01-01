@@ -6,6 +6,7 @@ import 'services/cloud_api.dart';
 import 'services/device_store.dart';
 import 'services/hands.dart';
 import 'services/handwriting.dart';
+import 'services/lips.dart';
 import 'services/photo_model.dart';
 import 'services/voice.dart';
 import 'state/app_state.dart';
@@ -25,6 +26,7 @@ void main() {
     handwriting: MlKitHandwriting(),
     photoModel: RtDetrModel(),
     handCamera: MediaPipeHands(),
+    lipCamera: MediaPipeLips(),
   );
   state.start();
   runApp(HanziDayApp(state: state));

@@ -72,15 +72,11 @@ class _AirSquareState extends State<AirSquare> {
     if (!mounted) return;
     setState(() {
       _started = false;
-      _error = switch (error) {
-        PlatformException(code: 'camera_denied') =>
-          'Writing in the air needs the camera. Allow it for HanziDay in the '
-              'phone’s settings. Pictures are not stored or sent.',
-        PlatformException() => 'The camera could not be opened.',
-        _ =>
-          'The hand model is not ready. It is downloaded the first time, so '
-              'check the internet connection.',
-      };
+      _error = cameraProblem(
+        error,
+        use: 'Writing in the air',
+        model: 'hand model',
+      );
     });
   }
 

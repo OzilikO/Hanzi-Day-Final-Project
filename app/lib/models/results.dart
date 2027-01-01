@@ -25,6 +25,10 @@ class PronunciationResult {
               score: s['score'] as int,
               status: s['status'] as String,
               feedback: s['feedback'] as String? ?? '',
+              lips: [
+                for (final lips in s['lips'] as List? ?? const [])
+                  LipResult.fromJson(lips as Map<String, dynamic>),
+              ],
             ),
         ],
       );
@@ -37,6 +41,7 @@ class SyllableResult {
     required this.score,
     required this.status,
     required this.feedback,
+    this.lips = const [],
   });
 
   final String han;
@@ -44,6 +49,7 @@ class SyllableResult {
   final int score;
   final String status;
   final String feedback;
+  final List<LipResult> lips; // empty: no special shape, or not checked
 
   Map<String, dynamic> toJson() => {
     'han': han,
@@ -52,6 +58,21 @@ class SyllableResult {
     'status': status,
     'feedback': feedback,
   };
+}
+
+/// What the lips did for one sound: a hint next to the score.
+class LipResult {
+  const LipResult({required this.ok, required this.at, required this.tip});
+
+  final bool? ok; // null: the lips were not in the picture
+  final double? at; // seconds: when the shape was clearest
+  final String tip;
+
+  factory LipResult.fromJson(Map<String, dynamic> json) => LipResult(
+    ok: json['ok'] as bool?,
+    at: (json['at'] as num?)?.toDouble(),
+    tip: json['tip'] as String,
+  );
 }
 
 /// The numbers of the Today and Progress tabs (GET /api/progress).
