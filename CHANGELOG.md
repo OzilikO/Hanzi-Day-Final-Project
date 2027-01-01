@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.15.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.14.0...v0.15.0) (2027-01-01)
+
+### Features
+
+* the app uses the cloud server on Azure ([ecaa37b](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/ecaa37b06a0e2a3d44de72b35034b4b8ec6728fc))
+
 ## [0.14.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.13.1...v0.14.0) (2027-01-01)
 
 ### Features
