@@ -13,7 +13,7 @@ class DeviceStore {
   );
   static const defaultCloudUrl = String.fromEnvironment(
     'CLOUD_URL',
-    defaultValue: 'http://192.168.1.39:8000',
+    defaultValue: 'https://hanziday.belgiumcentral.cloudapp.azure.com',
   );
 
   static const _secure = FlutterSecureStorage();

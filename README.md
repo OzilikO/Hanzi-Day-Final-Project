@@ -13,7 +13,7 @@ Ozan İnan, Izmir Institute of Technology.
 |---|---|---|
 | [`app/`](app) | Flutter app: photograph (RT-DETRv2 on the phone finds the word), learn, say, write, review | working; tested on a Galaxy S23 FE |
 | [`ai-server/`](ai-server) | Flask AI server on my computer: photo → Chinese words (MediaPipe or Hugging Face), lesson for each word, pronunciation and tone feedback (three speech models + Azure AI Speech), AI tutor | working |
-| [`cloud-server/`](cloud-server) | Django server in Docker: accounts and profiles, saved words with photos, review schedule, progress | working, not yet deployed |
+| [`cloud-server/`](cloud-server) | Django server in Docker: accounts and profiles, saved words with photos, review schedule, progress | working, on an Azure VM: <https://hanziday.belgiumcentral.cloudapp.azure.com> |
 
 ## Course topics in this project
 
@@ -22,12 +22,12 @@ Ozan İnan, Izmir Institute of Technology.
 | 1–2 | Git, version control | this repository |
 | 3–4 | OOP, clean code, Figma, Flask REST | `ai-server/`, design of `app/` |
 | 5 | Azure AI Speech | `ai-server/pronunciation/` |
-| 6 | Docker | `cloud-server/Dockerfile`, `compose.yaml` |
+| 5, 6 | Azure VM, Docker | `cloud-server/Dockerfile`, `compose.yaml`, `setup_vm.sh` |
 | 7 | PyTorch, comparing models side by side | `ai-server/compare_models.py` and its page `/compare` |
 | 8 | MediaPipe | object detection in `ai-server/recognition/`; hands for writing in the air and lips for the pronunciation in `app/` |
 | 9 | Hugging Face Transformers | speech models in `ai-server/pronunciation/`, detectors in `ai-server/recognition/` and on the phone (`app/`, measured in `phone-benchmark/`) |
 | 10 | Flutter + Flask + Django | `app/`, `ai-server/`, `cloud-server/` |
-| 11 | CI/CD, semantic versioning | `.github/workflows/`, `release.config.js` |
+| 11 | CI/CD, semantic versioning | `.github/workflows/` (every release is deployed to the VM), `release.config.js` |
 | 12 | AI agents (CrewAI) | the tutor in `ai-server/tutor/` |
 
 Results and experiments for the final report: [`docs/report-notes.md`](docs/report-notes.md).

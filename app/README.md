@@ -4,7 +4,7 @@ Flutter app (Android). It needs both servers:
 
 | Server | Default address | What the app uses it for |
 |---|---|---|
-| [`cloud-server/`](../cloud-server) (Django) | `http://192.168.1.39:8000` | account, profile, words, reviews, progress |
+| [`cloud-server/`](../cloud-server) (Django) | `https://hanziday.belgiumcentral.cloudapp.azure.com` | account, profile, words, reviews, progress |
 | [`ai-server/`](../ai-server) (Flask) | `http://192.168.1.39:5000` | lesson, voice, pronunciation, tutor (and photo → word as a backup) |
 
 Four ready-made models run on the phone itself. Each is downloaded the first time,

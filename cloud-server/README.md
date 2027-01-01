@@ -68,7 +68,7 @@ Project 4, a runner on the VM deploys every release
 | Setting | Value |
 |---|---|
 | Resource group | `ee471-fp` |
-| Name | `hanziday-vm` |
+| Name | `hanziday-backend-cloud-vm` |
 | Region | Belgium Central |
 | Image | Ubuntu Server 24.04 LTS, x64 |
 | Size | `Standard_B2als_v2` (2 vCPU, 4 GiB) |
@@ -92,6 +92,13 @@ label and save. The address is now `<label>.belgiumcentral.cloudapp.azure.com`.
 
 GitHub → Settings → Actions → Runners → **New self-hosted runner** → Linux shows a
 `--token`. It is valid for one hour.
+
+Windows refuses a key file that others can read. In PowerShell:
+
+```powershell
+icacls <key>.pem /inheritance:r /grant:r "${env:USERNAME}:R"
+icacls <key>.pem /remove "*S-1-5-11" "*S-1-5-32-545"   # Authenticated Users, Users
+```
 
 ```bash
 ssh -i <key>.pem azureuser@<address>
