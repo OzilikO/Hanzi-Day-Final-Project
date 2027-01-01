@@ -71,6 +71,7 @@ class _HelpPageState extends State<HelpPage> {
     final question = text.trim();
     if (question.isEmpty || _waiting) return;
     final entry = _Entry(question);
+    FocusScope.of(context).unfocus(); // room for a long answer
     setState(() {
       _entries.add(entry);
       _error = null;

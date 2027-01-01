@@ -88,6 +88,10 @@ def test_a_very_long_question_is_cut(finder):
     assert finder.find("How do I delete my account? " * 500)["answer"]
 
 
+def test_the_letters_of_a_turkish_keyboard(finder):
+    assert finder.find("how do ı log out") == finder.find("how do i log out")
+
+
 def test_server_answers_like_cog(finder):
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler(finder))
     threading.Thread(target=server.serve_forever, daemon=True).start()

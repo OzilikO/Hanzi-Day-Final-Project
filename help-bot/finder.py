@@ -99,6 +99,8 @@ class Finder:
     def find(self, question: str) -> dict:
         """{"answer": a topic or None, "others": topics, "score": 0 to 1}"""
         question = " ".join(question.split())[:MAX_LENGTH]
+        # A Turkish keyboard writes "ı forgot": the model does not know this letter.
+        question = question.replace("ı", "i")
         if not question:
             raise ValueError("Ask a question.")
         vector = self._embed([question])[0]
