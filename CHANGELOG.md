@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.12.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.11.1...v0.12.0) (2027-01-01)
+
+### Features
+
+* check the lips while saying a word ([1ecdf84](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/1ecdf8428106b1c715ff0aeddc58f1c1b7269d22))
+
 ## [0.11.1](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.11.0...v0.11.1) (2027-01-01)
 
 ### Bug Fixes
