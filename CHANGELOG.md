@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.1](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.13.0...v0.13.1) (2027-01-01)
+
+### Bug Fixes
+
+* judge round lips only by how far they are pushed forward ([1823d51](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/1823d51163e51493d42d6513b27ac871099c29e1))
+* read a closed hand at every angle and move the writing square inwards ([6865558](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/686555847cc8e6530013070a1d9031c892f82382))
+* show the whole help text below the meaning of a word ([703144c](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/703144cc20a7ed893c15ef82ec3708477dfa8767))
+
 ## [0.13.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.12.0...v0.13.0) (2027-01-01)
 
 ### Features
