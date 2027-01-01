@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.14.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.13.1...v0.14.0) (2027-01-01)
+
+### Features
+
+* say what to do better in a written character ([15f561c](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/15f561c83fd5c843b0e2355fea6b28621f14739d))
+
 ## [0.13.1](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.13.0...v0.13.1) (2027-01-01)
 
 ### Bug Fixes
