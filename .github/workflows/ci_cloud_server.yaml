@@ -46,16 +46,33 @@ jobs:
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py test --verbosity 2
 
-  image:
+  # The same containers as on the VM: Django behind Caddy with HTTPS.
+  stack:
     runs-on: ubuntu-latest
+    env:
+      DJANGO_SECRET_KEY: ci-only
+      SITE_ADDRESS: localhost
     steps:
       - uses: actions/checkout@v4
-      - name: Build the image
-        run: docker build --build-arg APP_VERSION="$(cat ../VERSION)" -t hanziday-cloud .
-      - name: Start it and create an account
+      - name: Build and start
         run: |
-          docker run -d --name web -p 8000:8000 -e DJANGO_SECRET_KEY=ci-only hanziday-cloud
-          trap 'docker logs web' EXIT
-          for i in $(seq 1 30); do curl -fs localhost:8000/ && break; sleep 1; done
-          curl -fsS localhost:8000/api/auth/signup \
-            -d username=ci-user -d password="$(openssl rand -hex 12)" | grep '"token"' > /dev/null
+          export APP_VERSION="$(cat ../VERSION)"
+          docker compose up -d --build
+          for i in $(seq 1 30); do
+            # -k: for localhost, Caddy signs the certificate itself.
+            curl -fsk https://localhost/ | grep "\"$APP_VERSION\"" && exit 0
+            sleep 1
+          done
+          exit 1
+      - name: Accounts survive a new container
+        run: |
+          password="$(openssl rand -hex 12)"
+          curl -fsSk https://localhost/api/auth/signup \
+            -d username=ci-user -d password="$password" | grep '"token"' > /dev/null
+          docker compose up -d --force-recreate
+          for i in $(seq 1 30); do curl -fsk https://localhost/ && break; sleep 1; done
+          curl -fsSk https://localhost/api/auth/login \
+            -d username=ci-user -d password="$password" | grep '"token"' > /dev/null
+      - name: Logs
+        if: always()
+        run: docker compose logs

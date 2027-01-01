@@ -60,12 +60,57 @@ It prints the address to enter in the app. Tests:
 
 `compose.yaml` starts Django and [Caddy](https://caddyserver.com), which gets a
 free HTTPS certificate, so passwords are never sent as plain text. As in Mini
-Project 4, a self-hosted runner on the VM deploys every release
-(`.github/workflows/cd_cloud_server.yaml`). To turn it on:
+Project 4, a runner on the VM deploys every release
+(`.github/workflows/cd_cloud_server.yaml`). Set up once:
 
-1. Azure portal: give the VM's public IP a DNS name, and open ports 80 and 443.
-2. On the VM: `sudo apt install -y docker.io docker-compose-v2`, then add a
-   self-hosted runner for this repository.
-3. GitHub, Settings → Secrets and variables → Actions: secret
-   `DJANGO_SECRET_KEY`, variables `SITE_ADDRESS` (the DNS name) and
-   `DEPLOY_ENABLED` = `true`.
+### 1. The VM (Azure portal → Virtual machines → Create)
+
+| Setting | Value |
+|---|---|
+| Resource group | `ee471-fp` |
+| Name | `hanziday-vm` |
+| Region | Belgium Central |
+| Image | Ubuntu Server 24.04 LTS, x64 |
+| Size | `Standard_B2als_v2` (2 vCPU, 4 GiB) |
+| Authentication | SSH public key, user `azureuser`, a new key pair (keep the `.pem` file private) |
+| Inbound ports | SSH (22), HTTP (80), HTTPS (443) |
+
+Then open the VM → **Public IP address** → **Configuration**: give it a DNS name
+label and save. The address is now `<label>.belgiumcentral.cloudapp.azure.com`.
+
+### 2. GitHub (repository → Settings)
+
+1. **Actions → General → Approval for running fork pull request workflows**: require
+   approval for **all** external contributors. The repository is public, and nobody
+   else should be able to start code on the VM.
+2. **Secrets and variables → Actions → Secrets**: `DJANGO_SECRET_KEY`. Make one with
+   `python -c "import secrets; print(secrets.token_urlsafe(50))"`.
+3. **Variables** (the tab next to it): `SITE_ADDRESS` = the address from step 1,
+   without `https://`.
+
+### 3. The runner (on the VM)
+
+GitHub → Settings → Actions → Runners → **New self-hosted runner** → Linux shows a
+`--token`. It is valid for one hour.
+
+```bash
+ssh -i <key>.pem azureuser@<address>
+curl -fsSLO https://raw.githubusercontent.com/OzilikO/Hanzi-Day-Final-Project/main/cloud-server/setup_vm.sh
+bash setup_vm.sh <token>
+```
+
+### 4. Turn it on
+
+Add the variable `DEPLOY_ENABLED` = `true`, then **Actions → CD Cloud Server → Run
+workflow**. After that, every release is deployed by itself. Check:
+
+```bash
+curl https://<address>/           # {"service": ..., "version": ...}
+sudo docker logs -f hanziday-cloud   # on the VM: every request
+```
+
+Accounts and photos are in the Docker volume `cloud-server_data`. **Never run
+`docker compose down -v`**: it deletes them.
+
+After the term: delete the resource group, so nothing costs credit. Stopping the VM
+only stops the cost of the computer, not of its disk and IP address.
