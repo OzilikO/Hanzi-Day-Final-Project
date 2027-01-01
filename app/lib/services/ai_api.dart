@@ -39,6 +39,18 @@ class AiApi extends ApiClient {
     ApiClient.decode(await json('GET', '/api/lesson', query: {'word': word})),
   );
 
+  /// The Chinese word for an English one.
+  Future<String> translate(String english) async =>
+      ApiClient.decode<Map<String, dynamic>>(
+            await json(
+              'GET',
+              '/api/translate',
+              query: {'text': english},
+              timeout: _slow,
+            ),
+          )['han']
+          as String;
+
   /// A native voice saying the text, as a WAV file.
   Future<Uint8List> speak(String text) async => _voices[text] ??= (await json(
     'GET',

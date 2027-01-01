@@ -28,7 +28,7 @@ MAX_PICTURES = 1000
 
 ROUND_FINALS = "ㄨㄩㄛㄡ"
 LIP_INITIALS = "ㄅㄆㄇ"
-NOT_SEEN = "Your lips were not in the picture. Look at the phone while you speak."
+NOT_SEEN = "Your lips were not in the picture. Look at the front camera."
 
 
 class BadLips(ValueError):

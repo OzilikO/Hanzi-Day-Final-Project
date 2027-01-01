@@ -23,6 +23,7 @@ local network (`http://192.168.x.x:5000`), like Backend server 1 of Mini Project
 | `POST` | `/api/compare` | The same photo through every loaded model |
 | `GET` | `/compare` | A web page that shows the models side by side (Week 7) |
 | `GET` | `/api/lesson?word=苹果` | Everything to teach a word: characters, strokes, measure word, example |
+| `GET` | `/api/translate?text=pencil case` | The Chinese word for an English one: `{"han": "笔袋", "pinyin": "bǐdài", "source": "..."}`. From the word list, else the tutor's language model |
 | `POST` | `/api/tutor/plan` | The learner's words and progress → the next lesson |
 | `POST` | `/api/tutor/chat` | The same plus the conversation → an answer |
 | `POST` | `/api/pronunciation` | Recording in the multipart field `audio` + the word in `word` → score and feedback |

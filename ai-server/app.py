@@ -20,6 +20,7 @@ local IP address (http://192.168.x.x:5000):
     GET  /api/word?word=老师 -> pinyin and the tones to say (after tone sandhi)
     GET  /api/speak?word=苹果 -> a native voice saying the word (WAV)
                              optional: tones=21 -> said with those tones
+    GET  /api/translate?text=pencil case -> the Chinese word for it
     POST /api/tutor/plan  -> the learner's words and progress -> next lesson
     POST /api/tutor/chat  -> the same plus the conversation -> an answer
     GET  /demo            -> a web page to try the pronunciation check
@@ -71,6 +72,7 @@ from recognition.models import DEFAULT_MODEL, MODELS
 from recognition.vocabulary import Vocabulary
 from tutor.course import Course
 from tutor.learner import BadLearner, Learner
+from tutor.translate import NoTranslation, Translator
 from tutor.tutor import BadChat, Settings, Tutor, TutorError
 
 MAX_UPLOAD_MB = 15
@@ -135,7 +137,8 @@ def create_app(
         tutor_settings = Settings.from_env()
     if tutor_settings is None:
         logger.warning("No TUTOR_MODEL in .env: rules plan the lessons, no chat")
-    elif importlib.util.find_spec("crewai") is None:
+    translator = Translator(vocabulary, tutor_settings)
+    if tutor_settings and importlib.util.find_spec("crewai") is None:
         logger.warning("CrewAI is not installed (requirements-tutor.txt)")
         tutor_settings = None
     tutor = Tutor(Course(vocabulary, lessons), tutor_settings)
@@ -406,6 +409,17 @@ def create_app(
                 ],
             }
         )
+
+    @app.get("/api/translate")
+    def translate():
+        """For the learner who types what is in the photo in English."""
+        text = request.args.get("text", "").strip()
+        if not text:
+            return error("Send the English word in 'text'.", 400)
+        try:
+            return jsonify(translator.translate(text))
+        except NoTranslation as exception:
+            return error(str(exception), 404)
 
     @app.get("/api/lesson")
     def lesson():

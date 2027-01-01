@@ -99,8 +99,10 @@ class _LipMirrorState extends State<LipMirror> {
                 'Getting the face model, only this once: '
                     '${(part * 100).floor()}% of 4 MB',
               (_, false, _) => 'Starting the camera…',
-              (_, _, null) => 'Hold the phone so that it sees your face.',
-              _ => 'These are your lips. Look at the phone while you speak.',
+              (_, _, null) =>
+                'Look at the front camera, so that it sees your face.',
+              _ =>
+                'Look at the front camera while you speak, not at the screen.',
             },
             textAlign: TextAlign.center,
             style: const TextStyle(color: HanziColors.muted),

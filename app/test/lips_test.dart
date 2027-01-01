@@ -95,7 +95,7 @@ void main() {
     expect(find.textContaining('sees your face'), findsOneWidget);
     look();
     await tester.pump();
-    expect(find.textContaining('These are your lips'), findsOneWidget);
+    expect(find.textContaining('while you speak'), findsOneWidget);
 
     await tapOn(tester, find.byTooltip('Record'));
     look();

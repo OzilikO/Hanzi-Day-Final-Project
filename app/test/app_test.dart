@@ -119,6 +119,47 @@ void main() {
     expect(app.servers.log, isNot(contains('POST /api/recognize')));
   });
 
+  testWidgets('the Chinese word follows the English one', (tester) async {
+    final app = TestApp(token: 'secret')
+      ..servers.translations = {'turtle': '乌龟', 'lizard': '蜥蜴'};
+    await app.start(tester, size: const Size(384, 832));
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => ResultPage(photo: Uint8List.fromList(_png)),
+          ),
+        );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Type the word'));
+    await tester.pumpAndSettle();
+    final han = find.byType(TextFormField).first;
+    final english = find.byType(TextFormField).last;
+    String shown() => tester.widget<TextFormField>(han).controller!.text;
+    Future<void> type(Finder field, String text) async {
+      await tester.enterText(field, text);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+
+    await type(english, 'turtle');
+    expect(shown(), '乌龟');
+    await type(english, 'lizard');
+    expect(shown(), '蜥蜴');
+    await type(english, 'xyz');
+    expect(find.text('No translation found.'), findsOneWidget);
+
+    // What the learner typed in Chinese stays.
+    await type(han, '龟');
+    await type(english, 'turtle');
+    expect(shown(), '龟');
+    await type(han, '');
+    await type(english, 'a turtle');
+    expect(shown(), '');
+    await type(english, 'turtle');
+    expect(shown(), '乌龟');
+  });
+
   testWidgets('a photo keeps its shape', (tester) async {
     for (final (width, height) in const [(300, 400), (400, 300), (100, 900)]) {
       final image = await tester.runAsync(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:image_picker/image_picker.dart';
@@ -257,11 +258,52 @@ class _EditDialogState extends State<_EditDialog> {
   bool _busy = false;
   String? _error;
 
+  // The Chinese word follows the English one, but what the learner typed in
+  // Chinese is never replaced.
+  Timer? _pause;
+  bool _typedHan = false, _translating = false;
+  String _asked = '';
+  String? _hint;
+
   @override
   void dispose() {
+    _pause?.cancel();
     _han.dispose();
     _english.dispose();
     super.dispose();
+  }
+
+  void _englishChanged(String text) {
+    _pause?.cancel();
+    final english = text.trim();
+    if (_typedHan || english.isEmpty || english == _asked) return;
+    _pause = Timer(
+      const Duration(milliseconds: 700),
+      () => _translate(english),
+    );
+  }
+
+  Future<void> _translate(String english) async {
+    _asked = english;
+    setState(() {
+      _translating = true;
+      _hint = null;
+    });
+    String? han, hint;
+    try {
+      han = await context.read<AppState>().ai.translate(english);
+    } on ApiException catch (error) {
+      hint = error.message;
+    }
+    // The learner may have typed on in the meantime.
+    if (!mounted || english != _asked) return;
+    setState(() {
+      _translating = false;
+      if (_typedHan) return;
+      if (han != null) _han.text = han;
+      _hint = han == null ? hint : 'Translated from “$english”';
+      _error = null;
+    });
   }
 
   Future<void> _done() async {
@@ -299,9 +341,14 @@ class _EditDialogState extends State<_EditDialog> {
         children: [
           TextFormField(
             controller: _han,
-            autofocus: true,
+            onChanged: (text) => setState(() {
+              _typedHan = text.trim().isNotEmpty;
+              _hint = null;
+            }),
             decoration: InputDecoration(
               labelText: 'Chinese characters',
+              helperText: _translating ? 'Translating…' : _hint,
+              helperMaxLines: 3,
               errorText: _error,
               errorMaxLines: 4,
             ),
@@ -313,8 +360,13 @@ class _EditDialogState extends State<_EditDialog> {
           const SizedBox(height: 12),
           TextFormField(
             controller: _english,
+            autofocus: true,
             maxLength: 80,
-            decoration: const InputDecoration(labelText: 'Meaning'),
+            onChanged: _englishChanged,
+            decoration: const InputDecoration(
+              labelText: 'Meaning in English',
+              helperText: 'Type it here: the Chinese word follows.',
+            ),
             validator: (text) =>
                 text!.trim().isEmpty ? 'Enter the meaning' : null,
           ),
@@ -326,7 +378,10 @@ class _EditDialogState extends State<_EditDialog> {
         onPressed: () => Navigator.pop(context),
         child: const Text('Cancel'),
       ),
-      FilledButton(onPressed: _busy ? null : _done, child: const Text('Done')),
+      FilledButton(
+        onPressed: _busy || _translating ? null : _done,
+        child: const Text('Done'),
+      ),
     ],
   );
 }

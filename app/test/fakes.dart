@@ -115,6 +115,7 @@ class FakeServers {
   };
   List<Map<String, dynamic>> words = [];
   List<Map<String, dynamic>> guesses = [];
+  Map<String, String> translations = {};
   List<Map<String, dynamic>>? lipResults; // for the last syllable
 
   late final client = MockClient(_answer);
@@ -203,6 +204,11 @@ class FakeServers {
         return json({'model': 'fake', 'guesses': guesses});
       case 'GET /api/speak':
         return http.Response.bytes([82, 73, 70, 70], 200);
+      case 'GET /api/translate':
+        final han = translations[request.url.queryParameters['text']];
+        return han == null
+            ? json({'error': 'No translation found.'}, 404)
+            : json({'han': han, 'pinyin': '', 'source': 'test/model'});
       case 'GET /api/lesson':
         return json(lesson(request.url.queryParameters['word']!));
       case 'POST /api/tutor/plan':
