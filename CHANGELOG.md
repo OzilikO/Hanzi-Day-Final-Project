@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.13.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.12.0...v0.13.0) (2027-01-01)
+
+### Features
+
+* translate a typed English word into Chinese ([b0ba5e2](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/b0ba5e22c688c710e93c2cd14a28bc13b5a644c5))
+
+### Bug Fixes
+
+* keep writing in the air when the closed hand is seen from the side ([c233d35](https://github.com/OzilikO/Hanzi-Day-Final-Project/commit/c233d35cde4f8ccf5163e75dbbf5f2e0425a3b5a))
+
 ## [0.12.0](https://github.com/OzilikO/Hanzi-Day-Final-Project/compare/v0.11.1...v0.12.0) (2027-01-01)
 
 ### Features
