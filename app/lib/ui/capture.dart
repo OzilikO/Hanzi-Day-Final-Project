@@ -365,7 +365,8 @@ class _EditDialogState extends State<_EditDialog> {
             onChanged: _englishChanged,
             decoration: const InputDecoration(
               labelText: 'Meaning in English',
-              helperText: 'Type it here: the Chinese word follows.',
+              helperText: 'The Chinese word follows.',
+              helperMaxLines: 3,
             ),
             validator: (text) =>
                 text!.trim().isEmpty ? 'Enter the meaning' : null,
